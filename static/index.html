@@ -1,0 +1,1886 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Certificate Generator</title>
+<style>
+:root{
+  --bg:#f2f0fb;
+  --bg-glow:radial-gradient(ellipse 65% 32% at 62% -4%,rgba(124,58,237,.32),rgba(139,92,246,.08) 55%,transparent 75%);
+  --card:#ffffff;
+  --card-soft:#f7f5fd;
+  --text:#18182e;
+  --muted:#636687;
+  --border:#e6e2f3;
+  --input-bg:#fbfaff;
+  --primary:#5b35e8;
+  --primary-2:#7c3aed;
+  --primary-hover:#4c28d1;
+  --primary-soft:#ede9fe;
+  --sidebar-1:#3b26a8;
+  --sidebar-2:#4f2fd4;
+  --sidebar-3:#2f1e88;
+  --shadow:0 10px 30px rgba(45,26,118,.08),0 2px 6px rgba(45,26,118,.04);
+  --shadow-sm:0 4px 14px rgba(45,26,118,.07);
+  --danger:#b00020;
+  --danger-bg:#fdecef;
+  --radius:18px;
+  --radius-sm:12px;
+}
+[data-theme="dark"]{
+  --bg:#121024;
+  --bg-glow:radial-gradient(ellipse 65% 32% at 62% -4%,rgba(124,58,237,.28),rgba(79,70,229,.08) 55%,transparent 75%);
+  --card:#1b1833;
+  --card-soft:#242042;
+  --text:#f0eeff;
+  --muted:#a6a2c7;
+  --border:#312b57;
+  --input-bg:#151229;
+  --primary:#7c5cff;
+  --primary-2:#9a6bff;
+  --primary-hover:#6b46f5;
+  --primary-soft:#2d2557;
+  --shadow:0 12px 34px rgba(0,0,0,.35);
+  --shadow-sm:0 4px 14px rgba(0,0,0,.25);
+  --danger:#ff6b81;
+  --danger-bg:rgba(255,107,129,.12);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+body{background-image:var(--bg-glow);background-attachment:fixed;transition:background-color .2s,color .2s}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* Shell Layout */
+.app{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{
+  width:248px;flex-shrink:0;
+  background:linear-gradient(180deg,var(--sidebar-2) 0%,var(--sidebar-1) 55%,var(--sidebar-3) 100%);
+  color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:24px;
+  position:sticky;top:0;height:100vh;box-shadow:6px 0 28px rgba(36,20,104,.16);z-index:20;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px}
+.brand-mark{
+  width:42px;height:42px;border-radius:14px;background:#fff;color:#4f2fd4;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  box-shadow:0 6px 16px rgba(0,0,0,.18);
+}
+.brand-title{font-weight:700;font-size:15.5px;line-height:1.2;letter-spacing:-.01em}
+.brand-sub{font-size:11.5px;opacity:.76;margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.nav-btn{
+  display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;
+  background:transparent;color:rgba(255,255,255,.82);font-size:14px;font-weight:500;cursor:pointer;
+  text-align:left;transition:background .15s,color .15s,transform .1s;
+}
+.nav-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.nav-btn.active{background:rgba(255,255,255,.2);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.nav-btn svg{width:19px;height:19px;flex-shrink:0;opacity:.92}
+.nav-badge{
+  margin-left:auto;background:#fff;color:#4328b8;font-size:11.5px;font-weight:700;
+  min-width:24px;height:20px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+}
+.sidebar-foot{font-size:11.5px;color:rgba(255,255,255,.65);padding:10px 12px;border-top:1px solid rgba(255,255,255,.14);line-height:1.45}
+
+/* Main Content */
+.main{flex:1;min-width:0;padding:24px 30px 36px;display:flex;flex-direction:column;gap:20px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.topbar h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+.topbar p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{
+  width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);
+  color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:var(--shadow-sm);transition:background .15s,border-color .15s,transform .1s;
+}
+.icon-btn:hover{border-color:var(--primary);transform:translateY(-1px)}
+.icon-btn svg{width:19px;height:19px}
+
+/* Views */
+.view{display:none}
+.view.active{display:block}
+
+/* Two-column Workspace */
+.workspace{display:grid;grid-template-columns:minmax(340px,430px) minmax(0,1fr);gap:22px;align-items:start}
+
+/* Cards */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.card-title{display:flex;align-items:center;gap:10px;font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+.card-title svg{width:20px;height:20px;color:var(--primary);flex-shrink:0}
+
+/* Section Labels inside Options */
+.subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 10px;font-size:13.5px;font-weight:700}
+.subhead:first-of-type{margin-top:0}
+.micro-note{font-size:12px;color:var(--muted);line-height:1.4}
+
+/* Template Thumbnails */
+.tpl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.tpl-card{
+  position:relative;border:2px solid var(--border);border-radius:11px;padding:3px;background:var(--card);
+  cursor:pointer;transition:border-color .15s,transform .12s,box-shadow .15s;overflow:hidden;
+}
+.tpl-card:hover{border-color:#a78bfa;transform:translateY(-1px)}
+.tpl-card.selected{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.tpl-card img{display:block;width:100%;aspect-ratio:1600/1131;object-fit:cover;border-radius:7px}
+.tpl-card .tpl-check{
+  display:none;position:absolute;right:6px;top:6px;width:19px;height:19px;border-radius:50%;
+  background:var(--primary);color:#fff;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+}
+.tpl-card.selected .tpl-check{display:flex}
+.tpl-card .tpl-check svg{width:12px;height:12px}
+.tpl-name{display:block;font-size:10.5px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Upload Pills */
+.upload-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.upload-box{
+  position:relative;display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:var(--radius-sm);
+  border:1.5px dashed var(--border);background:var(--input-bg);cursor:pointer;font-size:12.5px;
+  transition:border-color .15s,background .15s;min-width:0;
+}
+.upload-box:hover{border-color:var(--primary);background:var(--primary-soft)}
+.upload-box svg{width:17px;height:17px;color:var(--primary);flex-shrink:0}
+.upload-box .u-text{min-width:0;flex:1}
+.upload-box .u-title{display:block;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload-box .u-sub{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-clear{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;padding:2px;font-size:15px;line-height:1;
+  position:relative;z-index:2;display:none;
+}
+.upload-box.has-file .upload-clear{display:inline-flex}
+.upload-clear:hover{color:var(--danger)}
+
+/* Toggle Switch */
+.toggle-wrap{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:500;cursor:pointer;user-select:none}
+.switch{position:relative;width:40px;height:22px;border-radius:999px;background:var(--border);transition:background .18s;flex-shrink:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);transition:transform .18s}
+.toggle-wrap input{position:absolute;opacity:0;width:0;height:0}
+.toggle-wrap input:checked + .switch{background:var(--primary)}
+.toggle-wrap input:checked + .switch::after{transform:translateX(18px)}
+
+/* Certificate Fields Grid */
+.fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields-grid.hidden{display:none}
+.field{
+  position:relative;display:flex;align-items:center;gap:8px;
+  border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--input-bg);
+  padding:8px 11px;transition:border-color .15s,box-shadow .15s;
+}
+.field:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.field svg{width:16px;height:16px;color:var(--muted);flex-shrink:0}
+.field input{border:0;background:transparent;outline:0;width:100%;font-size:13px;padding:2px 0;min-width:0}
+.field input::placeholder{color:var(--muted)}
+
+/* Sentence Editor */
+.textarea-wrap{margin-top:6px}
+textarea#ed{
+  width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--input-bg);font-size:13px;line-height:1.45;resize:vertical;outline:0;
+  transition:border-color .15s,box-shadow .15s;
+}
+textarea#ed:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+#view{
+  white-space:pre-wrap;border:1px dashed var(--border);border-radius:var(--radius-sm);
+  background:var(--card-soft);padding:9px 11px;margin:7px 0 4px;font-size:12.5px;line-height:1.5;min-height:2.4em;
+}
+
+/* Color Swatches */
+.swatch-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.swatch{
+  width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:2px;background:transparent;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s,border-color .15s;
+}
+.swatch span{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.swatch:hover{transform:scale(1.08)}
+.swatch.active{border-color:var(--primary)}
+.swatch-picker{
+  position:relative;width:30px;height:30px;border-radius:50%;border:1.5px dashed var(--border);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;
+  background:var(--input-bg);color:var(--muted);font-size:15px;font-weight:600;
+}
+.swatch-picker input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}
+
+/* Compact Inline Controls */
+.inline-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mini-label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ctrl{
+  width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
+  background:var(--input-bg);font-size:13px;outline:0;
+}
+.ctrl:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+
+/* Collapsible */
+details.more-opts{margin-top:14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card-soft);padding:8px 12px}
+details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none;padding:2px 0}
+.slider-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:10px}
+.slider-item label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.slider-item input[type=range]{width:100%;accent-color:var(--primary);cursor:pointer}
+
+/* Buttons */
+.btn-primary{
+  width:100%;margin-top:18px;padding:13px 18px;border:0;border-radius:13px;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-2) 100%);
+  color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  box-shadow:0 10px 22px rgba(91,53,232,.28);transition:transform .12s,box-shadow .15s,opacity .15s;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 26px rgba(91,53,232,.34)}
+.btn-primary:disabled{opacity:.65;cursor:wait;transform:none}
+.btn-primary svg{width:18px;height:18px}
+
+.btn-outline{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow-sm);
+  transition:border-color .15s,background .15s,color .15s;
+}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-outline:disabled{opacity:.6;cursor:wait}
+.btn-outline svg{width:16px;height:16px}
+
+.btn-danger-soft{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;
+  border:1px solid transparent;background:var(--danger-bg);color:var(--danger);
+  font-size:12.5px;font-weight:600;cursor:pointer;
+}
+
+/* Preview Formatting Toolbar */
+#bar{
+  display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px;padding:8px 10px;
+  background:var(--card-soft);border:1px solid var(--border);border-radius:12px;font-size:12px;
+}
+#bar select{
+  width:auto;padding:5px 8px;border:1px solid var(--border);border-radius:8px;
+  background:var(--card);font-size:12px;cursor:pointer;
+}
+#bar button{
+  padding:5px 10px;border:1px solid var(--border);border-radius:8px;
+  background:var(--card);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+#bar button:hover{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+#bar .group{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:500}
+#bar input[type=color]{width:28px;height:26px;padding:1px;border:1px solid var(--border);border-radius:6px;background:var(--card);cursor:pointer}
+
+/* Error message above preview */
+#msg{
+  color:var(--danger);background:var(--danger-bg);border-radius:10px;
+  font-size:13px;font-weight:600;margin:0 0 10px;padding:8px 12px;display:none;
+}
+#msg:not(:empty){display:block}
+
+/* Editable Preview Stage */
+#box{
+  position:relative;display:block;width:100%;border-radius:14px;overflow:visible;
+  background:var(--card-soft);border:1px solid var(--border);min-height:180px;
+  box-shadow:0 8px 24px rgba(32,20,86,.08);
+}
+#img{display:block;width:100%;height:auto;border-radius:13px;user-select:none;-webkit-user-drag:none}
+#stage{position:absolute;top:0;left:0;transform-origin:top left;pointer-events:none;display:none}
+.hl-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.hl-rect{position:absolute;pointer-events:none;user-select:none}
+#body-layer,#id-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.pline{position:absolute;white-space:pre;pointer-events:auto;user-select:text;cursor:text;line-height:1;display:flex;align-items:baseline}
+.pline span{pointer-events:auto;user-select:text;white-space:pre}
+.strut{display:inline-block;width:0;vertical-align:baseline;pointer-events:none;user-select:none}
+#overlays{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:13px}
+#ov-logo{position:absolute;left:50%;top:11.5%;transform:translate(-50%,-50%);max-width:18%;max-height:10%;object-fit:contain;display:none;pointer-events:none}
+#ov-sig-wrap{position:absolute;left:76%;top:81.5%;width:22%;transform:translate(-50%,0);display:none;flex-direction:column;align-items:center;pointer-events:none}
+#ov-sig{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);max-width:92%;max-height:60px;object-fit:contain;display:none;pointer-events:none}
+#ov-sig-line{width:100%;height:2px;background:#0b2447;border-radius:2px}
+#ov-sig-name{margin-top:4px;font-weight:700;text-align:center;white-space:nowrap;font-family:c-Sans,sans-serif;line-height:1.2}
+#handles{position:absolute;inset:0;pointer-events:none}
+.handle{
+  display:none;position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;
+  background:var(--primary);color:#fff;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;
+  cursor:grab;user-select:none;touch-action:none;pointer-events:auto;box-shadow:0 3px 10px rgba(45,26,118,.32);z-index:5;opacity:.92;
+}
+.handle:hover,.handle.active{opacity:1;background:#e0245e}
+.handle.active{cursor:grabbing}
+.preview-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)}
+
+/* Templates Gallery View */
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.gallery-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:12px;
+}
+.gallery-card img{width:100%;aspect-ratio:1600/1131;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+.gallery-card h3{margin:0;font-size:15px}
+.gallery-card p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.gallery-custom{
+  border:2px dashed var(--border);border-radius:12px;min-height:180px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;color:var(--muted);
+  background:var(--card-soft);cursor:pointer;position:relative;
+}
+.gallery-custom:hover{border-color:var(--primary);color:var(--primary)}
+.gallery-custom input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* History View */
+.history-list{display:flex;flex-direction:column;gap:12px}
+.history-item{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;
+  background:var(--card-soft);border:1px solid var(--border);border-radius:13px;
+}
+.history-meta strong{display:block;font-size:14px}
+.history-meta span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.history-tag{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;
+  background:var(--primary-soft);color:var(--primary);margin-right:8px;
+}
+.empty-state{padding:36px 20px;text-align:center;color:var(--muted);font-size:14px}
+
+/* Settings, Admin & Help */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat-card{background:var(--card-soft);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.stat-card .stat-label{font-size:12px;color:var(--muted);font-weight:600}
+.stat-card .stat-val{font-size:24px;font-weight:800;margin-top:4px;color:var(--primary)}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.help-item{padding:16px;background:var(--card-soft);border:1px solid var(--border);border-radius:14px}
+.help-item h3{margin:0 0 6px;font-size:14.5px;color:var(--primary)}
+.help-item p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.help-item code{background:var(--card);border:1px solid var(--border);padding:1px 5px;border-radius:5px;font-size:12px;color:var(--text)}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:22px;right:22px;padding:11px 16px;border-radius:12px;
+  background:#1f1b3d;color:#fff;font-size:13px;font-weight:600;
+  box-shadow:0 12px 28px rgba(0,0,0,.28);opacity:0;transform:translateY(10px);
+  pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
+}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* Responsive */
+@media(max-width:1080px){
+  .workspace{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px 14px;gap:10px}
+  .nav{flex-direction:row;flex-wrap:wrap;flex:none;width:100%;gap:6px}
+  .nav-btn{width:auto;padding:8px 12px;font-size:13px}
+  .sidebar-foot{display:none}
+  .main{padding:18px 16px 28px}
+  .fields-grid,.upload-row,.inline-row,.slider-list{grid-template-columns:1fr}
+  .tpl-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Certificate Fonts */
+@font-face{font-family:c-Sans;font-weight:400;src:url(/fonts/Sans/0)}
+@font-face{font-family:c-Sans;font-weight:700;src:url(/fonts/Sans/1)}
+@font-face{font-family:c-Serif;font-weight:400;src:url(/fonts/Serif/0)}
+@font-face{font-family:c-Serif;font-weight:700;src:url(/fonts/Serif/1)}
+@font-face{font-family:c-Poppins;font-weight:400;src:url(/fonts/Poppins/0)}
+@font-face{font-family:c-Poppins;font-weight:700;src:url(/fonts/Poppins/1)}
+@font-face{font-family:c-Mono;font-weight:400;src:url(/fonts/Mono/0)}
+@font-face{font-family:c-Mono;font-weight:700;src:url(/fonts/Mono/1)}
+@font-face{font-family:c-Italic;font-weight:400;src:url(/fonts/Italic/0)}
+@font-face{font-family:c-Italic;font-weight:700;src:url(/fonts/Italic/1)}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Purple Gradient Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Certificate<br>Generator</div>
+        <div class="brand-sub">Studio Edition</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="templates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Templates</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        <span>History</span>
+        <span class="nav-badge" id="histBadge">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="help">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+        <span>Help</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.8 1.8 3.2-3.6"/></svg>
+        <span>Admin</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      Export print-ready PNG, JPG &amp; editable PowerPoint (.pptx) files locally.
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Certificate Generator</h1>
+        <p id="pageSub">Fill in the details and generate your certificate</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="themeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg id="themeIconMoon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- HOME VIEW -->
+    <div id="view-home" class="view active">
+      <form id="f" class="workspace" novalidate>
+        <!-- Hidden shared inputs -->
+        <input type="hidden" name="template_id" id="templateId" value="royal_navy">
+        <input type="hidden" name="runs" id="runsInput">
+        <input type="hidden" name="color" id="colorInput" value="#0b2447">
+        <input type="hidden" name="signatory_name" id="signatoryHidden">
+
+        <!-- Left Card: Certificate Options -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5L8 21H3v-5L15 4z"/><path d="M13 6l5 5"/></svg>
+              <span>Certificate Options</span>
+            </div>
+          </div>
+
+          <div class="subhead">
+            <span>Template Style</span>
+            <span class="micro-note" id="tplLabel">Royal Navy</span>
+          </div>
+          <div class="tpl-grid" id="tplGrid"></div>
+
+          <div class="upload-row">
+            <label class="upload-box" id="dataBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+              <span class="u-text">
+                <span class="u-title">Data file</span>
+                <span class="u-sub" id="dataName">CSV / Excel (optional)</span>
+              </span>
+              <input type="file" name="data" accept=".csv,.xlsx">
+              <button type="button" class="upload-clear" id="clearData" title="Remove data file">&times;</button>
+            </label>
+
+            <label class="upload-box" id="tplUploadBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span class="u-text">
+                <span class="u-title">Custom template</span>
+                <span class="u-sub" id="tplUploadName">Upload PNG / JPG</span>
+              </span>
+              <input type="file" name="template" accept="image/*">
+              <button type="button" class="upload-clear" id="clearTpl" title="Use built-in template">&times;</button>
+            </label>
+          </div>
+
+          <div class="upload-row">
+            <label class="upload-box" id="logoBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              <span class="u-text">
+                <span class="u-title">Org logo</span>
+                <span class="u-sub" id="logoName">Optional overlay</span>
+              </span>
+              <input type="file" name="logo" accept="image/*">
+              <button type="button" class="upload-clear" id="clearLogo" title="Remove logo">&times;</button>
+            </label>
+
+            <label class="upload-box" id="sigBox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2-4 4-4 5 0s3-5 5-1c1.5 3 3-2 4-1l4 2"/><path d="M3 20h18"/></svg>
+              <span class="u-text">
+                <span class="u-title">Signature</span>
+                <span class="u-sub" id="sigName">Authorised sign</span>
+              </span>
+              <input type="file" name="signature" accept="image/*">
+              <button type="button" class="upload-clear" id="clearSig" title="Remove signature">&times;</button>
+            </label>
+          </div>
+
+          <div class="subhead">
+            <span>Certificate Fields</span>
+            <label class="toggle-wrap">
+              <span>Show Fields</span>
+              <input type="checkbox" id="showFieldsToggle" checked>
+              <span class="switch"></span>
+            </label>
+          </div>
+
+          <div class="fields-grid" id="fieldsGrid">
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+              <input type="text" id="fld-name" placeholder="Name" data-col="Name">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <input type="text" id="fld-domain" placeholder="Domain" data-col="Domain">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>
+              <input type="text" id="fld-company" placeholder="Company Name" data-col="Company Name">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+              <input type="text" id="fld-date" placeholder="Completion Date" data-col="Completion Date">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
+              <input type="text" id="fld-id" placeholder="Certificate ID" data-col="Certificate ID">
+            </div>
+            <div class="field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7-3-3-7 7-1 4 4-1z"/><path d="M18 13l-3-3"/></svg>
+              <input type="text" id="fld-sig" placeholder="Signatory Name" data-col="Signatory Name">
+            </div>
+          </div>
+
+          <div class="subhead">
+            <span>Certificate Sentence</span>
+            <span class="micro-note">Synced with preview</span>
+          </div>
+          <div class="textarea-wrap">
+            <textarea id="ed" rows="4"></textarea>
+            <div id="view"></div>
+          </div>
+
+          <div class="subhead"><span>Text Color</span></div>
+          <div class="swatch-row" id="swatchRow">
+            <button type="button" class="swatch active" data-color="#0b2447" title="Royal Navy"><span style="background:#0b2447"></span></button>
+            <button type="button" class="swatch" data-color="#1e293b" title="Slate"><span style="background:#1e293b"></span></button>
+            <button type="button" class="swatch" data-color="#5b35e8" title="Violet"><span style="background:#5b35e8"></span></button>
+            <button type="button" class="swatch" data-color="#b45309" title="Amber"><span style="background:#b45309"></span></button>
+            <button type="button" class="swatch" data-color="#0f766e" title="Emerald"><span style="background:#0f766e"></span></button>
+            <button type="button" class="swatch" data-color="#be123c" title="Crimson"><span style="background:#be123c"></span></button>
+            <label class="swatch-picker" title="Custom text color">+
+              <input type="color" id="colorPicker" value="#0b2447">
+            </label>
+          </div>
+
+          <div class="inline-row">
+            <div>
+              <span class="mini-label">Preview row</span>
+              <input class="ctrl" type="number" name="row" id="rowInput" value="1" min="1">
+            </div>
+            <div>
+              <span class="mini-label">Image format</span>
+              <select class="ctrl" name="format" id="formatSelect">
+                <option value="png">PNG + PPTX</option>
+                <option value="jpg">JPG + PPTX</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="more-opts">
+            <summary>Position, ID template &amp; size sliders</summary>
+            <div style="margin-top:10px">
+              <span class="mini-label">Certificate ID text</span>
+              <input class="ctrl" type="text" name="id" id="idPattern" value="{Certificate ID}">
+            </div>
+            <div class="slider-list" id="sliders"></div>
+          </details>
+
+          <button type="submit" class="btn-primary" id="genBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.8L18.5 9.4l-4.9 1.6L12 15.8l-1.6-4.8L5.5 9.4l4.9-1.6L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
+            <span id="genBtnLabel">Generate Certificate</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </section>
+
+        <!-- Right Card: Live Preview -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              <span>Live Preview</span>
+            </div>
+            <button type="button" class="btn-outline" id="downloadBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+              <span>Download</span>
+            </button>
+          </div>
+
+          <div id="bar" role="toolbar" aria-label="Word formatting">
+            <select id="ff" title="Font">
+              <option value="">Font...</option>
+              <option>Sans</option>
+              <option>Serif</option>
+              <option>Poppins</option>
+              <option>Mono</option>
+              <option>Italic</option>
+            </select>
+            <button type="button" id="bb" title="Bold"><b>B</b></button>
+            <span class="group">Text <input type="color" id="tc" value="#be123c"><button type="button" id="ta">Apply</button></span>
+            <span class="group">Highlight <input type="color" id="hc" value="#ffe066"><button type="button" id="ha">Apply</button></span>
+            <button type="button" id="cl">Clear</button>
+          </div>
+
+          <p id="msg" role="alert"></p>
+
+          <div id="box">
+            <img id="img" alt="Certificate preview loading..." draggable="false">
+            <div id="stage">
+              <div id="body-hl" class="hl-layer"></div>
+              <div id="id-hl" class="hl-layer"></div>
+              <div id="body-layer"></div>
+              <div id="id-layer"></div>
+            </div>
+            <div id="overlays">
+              <img id="ov-logo" alt="Organisation logo">
+              <div id="ov-sig-wrap">
+                <img id="ov-sig" alt="Authorised signature">
+                <div id="ov-sig-line"></div>
+                <div id="ov-sig-name"></div>
+              </div>
+            </div>
+            <div id="handles">
+              <div id="drag-body" class="handle" title="Drag to move sentence">⋮⋮ Move sentence</div>
+              <div id="drag-id" class="handle" title="Drag to move ID">⋮⋮ Move ID</div>
+            </div>
+          </div>
+
+          <div class="preview-foot">
+            <span>Select words directly on the preview to style them. Use <b>⋮⋮ Move</b> handles to reposition.</span>
+            <span id="rowStatus">Single certificate mode</span>
+          </div>
+        </section>
+      </form>
+    </div>
+
+    <!-- TEMPLATES VIEW -->
+    <div id="view-templates" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Blank Certificate Templates</span>
+          </div>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
+    </div>
+
+    <!-- HISTORY VIEW -->
+    <div id="view-history" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+            <span>Recent Generations</span>
+          </div>
+          <button type="button" class="btn-danger-soft" id="clearHistoryBtn">Clear History</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div id="view-settings" class="view">
+      <div class="settings-grid">
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Preferences</span>
+            </div>
+          </div>
+          <label class="mini-label">Appearance</label>
+          <select class="ctrl" id="prefTheme">
+            <option value="light">Light mode</option>
+            <option value="dark">Dark mode</option>
+          </select>
+          <label class="mini-label" style="margin-top:12px">Default export format</label>
+          <select class="ctrl" id="prefFormat">
+            <option value="png">PNG + editable PPTX</option>
+            <option value="jpg">JPG + editable PPTX</option>
+          </select>
+          <label class="mini-label" style="margin-top:12px">Default text color</label>
+          <input class="ctrl" type="color" id="prefColor" value="#0b2447" style="height:40px;padding:3px">
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button type="button" class="btn-primary" id="savePrefsBtn" style="margin-top:0">Save Defaults</button>
+            <button type="button" class="btn-outline" id="resetLayoutBtn">Reset Layout</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              <span>Quick Actions</span>
+            </div>
+          </div>
+          <p class="micro-note">Manage saved preferences and local browser history stored exclusively on this device.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">
+            <button type="button" class="btn-outline" id="resetSentenceBtn">Reset Default Sentence</button>
+            <button type="button" class="btn-danger-soft" id="clearAllDataBtn">Reset All Saved Data</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- HELP VIEW -->
+    <div id="view-help" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+            <span>Quick Guide</span>
+          </div>
+        </div>
+        <div class="help-grid">
+          <div class="help-item">
+            <h3>1. Choose a Template</h3>
+            <p>Pick one of the 4 original blank designs or upload your own PNG/JPG template. You can also upload an optional organisation logo and authorised signature.</p>
+          </div>
+          <div class="help-item">
+            <h3>2. Data &amp; Manual Mode</h3>
+            <p>Upload a CSV/Excel file with columns <code>Name</code>, <code>Domain</code>, <code>Company Name</code>, <code>Completion Date</code>, <code>Certificate ID</code>, and <code>Signatory Name</code>. Legacy columns like <code>Course</code>, <code>ID</code>, <code>End</code>, and <code>Organisation</code> are mapped automatically. Or simply type into the fields to generate a single certificate.</p>
+          </div>
+          <div class="help-item">
+            <h3>3. Word-Level Formatting</h3>
+            <p>Select any words directly on the Live Preview (or in the sentence box) and apply Font, Bold, Text color, Highlight, or Clear from the toolbar. Formatting part of a value applies to the whole <code>{Placeholder}</code> for every row.</p>
+          </div>
+          <div class="help-item">
+            <h3>4. Position &amp; Export</h3>
+            <p>Drag the <code>⋮⋮ Move</code> handle to reposition the sentence or ID block without interfering with text selection. Click <b>Generate Certificate</b> or <b>Download</b> to export a ZIP with PNG/JPG images plus an editable PowerPoint file.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- ADMIN VIEW -->
+    <div id="view-admin" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.8 1.8 3.2-3.6"/></svg>
+            <span>Admin Panel</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-outline" id="refreshAdminBtn">Refresh</button>
+            <button type="button" class="btn-danger-soft" id="clearAdminLogsBtn">Clear Server Logs</button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Exports</div><div class="stat-val" id="admExports">0</div></div>
+          <div class="stat-card"><div class="stat-label">Certificates Issued</div><div class="stat-val" id="admCerts">0</div></div>
+          <div class="stat-card"><div class="stat-label">Built-in Templates</div><div class="stat-val" id="admTpls">4</div></div>
+          <div class="stat-card"><div class="stat-label">Available Fonts</div><div class="stat-val" id="admFonts">5</div></div>
+        </div>
+        <div class="subhead"><span>Recent Server Generations</span></div>
+        <div class="history-list" id="adminLogList"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const f = $('f');
+const msg = $('msg');
+const img = $('img');
+const stage = $('stage');
+const bodyHl = $('body-hl');
+const idHl = $('id-hl');
+const bodyLayer = $('body-layer');
+const idLayer = $('id-layer');
+const dragBody = $('drag-body');
+const dragId = $('drag-id');
+const ed = $('ed');
+const view = $('view');
+const el = n => f.elements[n];
+
+const TEMPLATES = [
+  {id: 'royal_navy', name: 'Royal Navy', desc: 'Clean ivory canvas with navy & gold geometric corners.'},
+  {id: 'emerald_classic', name: 'Emerald Classic', desc: 'Refined emerald border with subtle gold & sage lines.'},
+  {id: 'violet_modern', name: 'Modern Violet', desc: 'Contemporary diagonal purple ribbons and soft frame.'},
+  {id: 'amber_minimal', name: 'Warm Gold', desc: 'Minimal warm parchment frame with bronze corner accents.'},
+];
+
+const SLIDERS = [
+  ['body_x', 'Sentence X %', 50],
+  ['body_y', 'Sentence Y %', 45],
+  ['body_size', 'Sentence size %', 3.4],
+  ['width', 'Sentence width %', 78],
+  ['id_x', 'ID X %', 16],
+  ['id_y', 'ID Y %', 11],
+  ['id_size', 'ID size %', 1.9],
+];
+
+const FONT_FAMILIES = ['Sans', 'Serif', 'Poppins', 'Mono', 'Italic'];
+const PLACEHOLDER_RE = /\{([^{}|]+)(\|upper)?\}/g;
+const ANY_PLACEHOLDER_RE = /\{[^{}]+\}/g;
+const STORAGE_HIST = 'certgen_history_v1';
+const STORAGE_PREFS = 'certgen_prefs_v1';
+
+const DEFAULT_FIELDS = {
+  'Name': 'Jordan Taylor',
+  'Domain': 'Data Analytics',
+  'Company Name': 'Acme Learning Labs',
+  'Completion Date': 'December 24th 2026',
+  'Certificate ID': 'CERT-001',
+  'Signatory Name': 'Programme Director',
+};
+
+const FIELD_INPUTS = {
+  'Name': $('fld-name'),
+  'Domain': $('fld-domain'),
+  'Company Name': $('fld-company'),
+  'Completion Date': $('fld-date'),
+  'Certificate ID': $('fld-id'),
+  'Signatory Name': $('fld-sig'),
+};
+
+const DEFAULT_SENTENCE = 'This is to certify that Mr./Ms. **{Name|upper}** has successfully completed the programme in **{Domain}** on {Completion Date} conducted by **{Company Name}.**';
+
+// Build sliders without innerHTML
+const slidersEl = $('sliders');
+for (const [n, t, v] of SLIDERS) {
+  const wrap = document.createElement('div');
+  wrap.className = 'slider-item';
+  const lbl = document.createElement('label');
+  const nameSpan = document.createElement('span');
+  nameSpan.textContent = t;
+  const valSpan = document.createElement('span');
+  valSpan.textContent = String(v);
+  valSpan.id = 'sv-' + n;
+  lbl.append(nameSpan, valSpan);
+  const inp = document.createElement('input');
+  inp.type = 'range';
+  inp.name = n;
+  inp.min = n.endsWith('size') ? '1' : '0';
+  inp.max = n.endsWith('size') ? '8' : '100';
+  inp.step = n.endsWith('size') ? '0.1' : '1';
+  inp.value = String(v);
+  inp.addEventListener('input', () => { valSpan.textContent = inp.value; });
+  wrap.append(lbl, inp);
+  slidersEl.appendChild(wrap);
+}
+
+// Build template thumbnails & gallery cards
+function buildTemplateUI() {
+  const grid = $('tplGrid');
+  const gallery = $('galleryGrid');
+  grid.replaceChildren();
+  gallery.replaceChildren();
+
+  for (const t of TEMPLATES) {
+    // Thumbnail button in Options card
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'tpl-card' + (t.id === $('templateId').value && !hasCustomTemplate() ? ' selected' : '');
+    card.dataset.tpl = t.id;
+    const im = document.createElement('img');
+    im.src = `/templates/${t.id}.png`;
+    im.alt = t.name;
+    const chk = document.createElement('span');
+    chk.className = 'tpl-check';
+    chk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+    const nm = document.createElement('span');
+    nm.className = 'tpl-name';
+    nm.textContent = t.name;
+    card.append(im, chk, nm);
+    card.addEventListener('click', () => selectBuiltinTemplate(t.id));
+    grid.appendChild(card);
+
+    // Gallery card in Templates view
+    const gc = document.createElement('div');
+    gc.className = 'gallery-card';
+    const gim = document.createElement('img');
+    gim.src = `/templates/${t.id}.png`;
+    gim.alt = t.name;
+    const gh = document.createElement('h3');
+    gh.textContent = t.name;
+    const gp = document.createElement('p');
+    gp.textContent = t.desc;
+    const gbtn = document.createElement('button');
+    gbtn.type = 'button';
+    gbtn.className = 'btn-outline';
+    gbtn.textContent = 'Use Template';
+    gbtn.addEventListener('click', () => {
+      selectBuiltinTemplate(t.id);
+      switchView('home');
+      showToast(`Selected "${t.name}" template`);
+    });
+    gc.append(gim, gh, gp, gbtn);
+    gallery.appendChild(gc);
+  }
+
+  // Custom upload card in gallery
+  const customCard = document.createElement('div');
+  customCard.className = 'gallery-card';
+  const drop = document.createElement('label');
+  drop.className = 'gallery-custom';
+  const dIcon = document.createElement('div');
+  dIcon.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>';
+  const dTitle = document.createElement('strong');
+  dTitle.textContent = 'Upload Custom Template';
+  const dSub = document.createElement('span');
+  dSub.style.fontSize = '12px';
+  dSub.textContent = 'PNG or JPG blank certificate';
+  const dInp = document.createElement('input');
+  dInp.type = 'file';
+  dInp.accept = 'image/*';
+  dInp.addEventListener('change', () => {
+    if (dInp.files[0]) {
+      const dt = new DataTransfer();
+      dt.items.add(dInp.files[0]);
+      el('template').files = dt.files;
+      el('template').dispatchEvent(new Event('change'));
+      switchView('home');
+      showToast('Custom template loaded');
+    }
+  });
+  drop.append(dIcon, dTitle, dSub, dInp);
+  const ch = document.createElement('h3');
+  ch.textContent = 'Your Own Design';
+  const cp = document.createElement('p');
+  cp.textContent = 'Use any high-resolution blank certificate image from your computer.';
+  customCard.append(drop, ch, cp);
+  gallery.appendChild(customCard);
+}
+
+// Toast notification
+let toastTimer;
+function showToast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// Shared formatting data structure
+let styles = [];
+let old = '';
+function loadSentence(markdownText) {
+  styles = [];
+  old = '';
+  markdownText.split('**').forEach((p, i) => {
+    old += p;
+    for (const _ of p) styles.push(i % 2 ? {b: 1} : {});
+  });
+  ed.value = old;
+}
+loadSentence(DEFAULT_SENTENCE);
+
+// Populate initial manual fields
+for (const [k, inp] of Object.entries(FIELD_INPUTS)) {
+  inp.value = DEFAULT_FIELDS[k];
+}
+$('signatoryHidden').value = DEFAULT_FIELDS['Signatory Name'];
+
+// State
+let currentCsvRow = null;
+let natW = 0;
+let natH = 0;
+let tplUrl = '';
+let logoUrl = '';
+let sigUrl = '';
+let latestDataReq = 0;
+let lastSel = null;
+const spanInfo = new WeakMap();
+
+function hasCustomTemplate() {
+  return Boolean(el('template').files && el('template').files[0]);
+}
+
+function getEffectiveRow() {
+  const row = {};
+  if (currentCsvRow) {
+    Object.assign(row, currentCsvRow);
+  }
+  for (const [col, inp] of Object.entries(FIELD_INPUTS)) {
+    const val = inp.value;
+    if (val !== '' || !(col in row)) {
+      row[col] = val;
+    }
+  }
+  // Friendly aliases so sample/students.csv works smoothly too
+  if (!row['Domain'] && row['Course']) row['Domain'] = row['Course'];
+  if (!row['Company Name'] && row['Organisation']) row['Company Name'] = row['Organisation'];
+  if (!row['Completion Date'] && row['End']) row['Completion Date'] = row['End'];
+  if (!row['Certificate ID'] && row['ID']) row['Certificate ID'] = row['ID'];
+  if (!row['Course'] && row['Domain']) row['Course'] = row['Domain'];
+  if (!row['Organisation'] && row['Company Name']) row['Organisation'] = row['Company Name'];
+  if (!row['End'] && row['Completion Date']) row['End'] = row['Completion Date'];
+  if (!row['ID'] && row['Certificate ID']) row['ID'] = row['Certificate ID'];
+  return row;
+}
+
+function syncFieldsFromCsvRow(csvRow) {
+  const map = {
+    'Name': ['Name'],
+    'Domain': ['Domain', 'Course'],
+    'Company Name': ['Company Name', 'Organisation', 'Company'],
+    'Completion Date': ['Completion Date', 'End', 'Date'],
+    'Certificate ID': ['Certificate ID', 'ID'],
+    'Signatory Name': ['Signatory Name', 'Signatory', 'Authorised Signatory'],
+  };
+  for (const [fieldKey, candidates] of Object.entries(map)) {
+    const found = candidates.find(c => Object.prototype.hasOwnProperty.call(csvRow, c));
+    if (found !== undefined) {
+      FIELD_INPUTS[fieldKey].value = String(csvRow[found]).trim();
+    }
+  }
+  $('signatoryHidden').value = FIELD_INPUTS['Signatory Name'].value;
+}
+
+// Text measurement & wrapping matching app.py
+const measureCtx = document.createElement('canvas').getContext('2d');
+function measureSegWidth(text, st, size) {
+  const family = FONT_FAMILIES.includes(st.f) ? st.f : 'Sans';
+  measureCtx.font = `${st.b ? 700 : 400} ${size}px c-${family}`;
+  return measureCtx.measureText(text).width;
+}
+function styleKey(st) {
+  return JSON.stringify([st.f || 'Sans', st.b ? 1 : 0, st.c || '', st.h || '']);
+}
+function segmentChars(chars) {
+  const out = [];
+  for (const item of chars) {
+    const k = styleKey(item.st);
+    const prev = out[out.length - 1];
+    if (prev && prev.k === k) prev.text += item.ch;
+    else out.push({text: item.ch, st: item.st, k});
+  }
+  return out;
+}
+function lineWidth(chars, size) {
+  let total = 0;
+  for (const seg of segmentChars(chars)) total += measureSegWidth(seg.text, seg.st, size);
+  return total;
+}
+function wrapChars(chars, size, maxW) {
+  const words = [[]];
+  const spaces = [];
+  for (const item of chars) {
+    if (/\s/.test(item.ch)) {
+      if (words[words.length - 1].length) {
+        words.push([]);
+        spaces.push({ch: ' ', st: item.st, srcStart: item.srcStart, srcEnd: item.srcEnd, isPlaceholder: item.isPlaceholder});
+      }
+    } else {
+      words[words.length - 1].push(item);
+    }
+  }
+  const lines = [];
+  let line = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    if (!word.length) continue;
+    const joined = line.length ? line.concat([spaces[i - 1]], word) : word;
+    if (line.length && lineWidth(joined, size) > maxW) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = joined;
+    }
+  }
+  if (line.length) lines.push(line);
+  return lines;
+}
+
+function buildFilledChars(text, charStyles, row, fallbackColor) {
+  const out = [];
+  let last = 0;
+  const re = new RegExp(PLACEHOLDER_RE.source, 'g');
+  let m;
+  let missingErr = '';
+  while ((m = re.exec(text)) !== null) {
+    for (let i = last; i < m.index; i++) {
+      const s = charStyles[i] || {};
+      out.push({ch: text[i], st: {f: s.f, b: s.b ? 1 : 0, c: s.c || fallbackColor, h: s.h || ''}, srcStart: i, srcEnd: i + 1, isPlaceholder: false});
+    }
+    const key = m[1];
+    const isUpper = Boolean(m[2]);
+    const phStart = m.index;
+    const phEnd = m.index + m[0].length;
+    const phRaw = charStyles[phStart] || {};
+    const phStyle = {f: phRaw.f, b: phRaw.b ? 1 : 0, c: phRaw.c || fallbackColor, h: phRaw.h || ''};
+    if (row && Object.prototype.hasOwnProperty.call(row, key)) {
+      let val = String(row[key]).trim();
+      if (isUpper) val = val.toUpperCase();
+      for (const ch of val) out.push({ch, st: phStyle, srcStart: phStart, srcEnd: phEnd, isPlaceholder: true});
+    } else {
+      if (currentCsvRow && !missingErr) missingErr = `No column called '${key}' in your data.`;
+      for (const ch of m[0]) out.push({ch, st: phStyle, srcStart: phStart, srcEnd: phEnd, isPlaceholder: true});
+    }
+    last = phEnd;
+  }
+  for (let i = last; i < text.length; i++) {
+    const s = charStyles[i] || {};
+    out.push({ch: text[i], st: {f: s.f, b: s.b ? 1 : 0, c: s.c || fallbackColor, h: s.h || ''}, srcStart: i, srcEnd: i + 1, isPlaceholder: false});
+  }
+  return {chars: out, missingErr};
+}
+
+function buildRuns() {
+  const runs = [];
+  for (let i = 0; i < old.length; i++) {
+    const s = styles[i] || {};
+    const k = JSON.stringify(s);
+    const prev = runs[runs.length - 1];
+    if (prev && prev.k === k) prev.t += old[i];
+    else runs.push({...s, t: old[i], k});
+  }
+  return runs;
+}
+
+function sync() {
+  const runs = buildRuns();
+  $('runsInput').value = JSON.stringify(runs);
+  const baseColor = $('colorInput').value;
+  view.replaceChildren(...runs.map(r => {
+    const s = document.createElement('span');
+    s.textContent = r.t;
+    s.style.fontFamily = 'c-' + (FONT_FAMILIES.includes(r.f) ? r.f : 'Sans');
+    s.style.fontWeight = r.b ? '700' : '400';
+    s.style.color = r.c || baseColor;
+    s.style.backgroundColor = r.h || '';
+    return s;
+  }));
+  renderPreview();
+}
+
+function updateHandlesVisibility() {
+  const ready = natW > 0 && natH > 0 && img.complete && img.naturalWidth > 0;
+  stage.style.display = ready ? 'block' : 'none';
+  dragBody.style.display = ready ? 'block' : 'none';
+  dragId.style.display = ready && $('idPattern').value.trim().length > 0 ? 'block' : 'none';
+}
+
+function renderOverlays() {
+  const ready = natW > 0 && natH > 0 && img.complete && img.naturalWidth > 0;
+  const ovLogo = $('ov-logo');
+  const ovSigWrap = $('ov-sig-wrap');
+  const ovSig = $('ov-sig');
+  const ovSigLine = $('ov-sig-line');
+  const ovSigName = $('ov-sig-name');
+
+  ovLogo.style.display = ready && logoUrl ? 'block' : 'none';
+  if (logoUrl && ovLogo.getAttribute('src') !== logoUrl) ovLogo.src = logoUrl;
+
+  const sigNameVal = FIELD_INPUTS['Signatory Name'].value.trim();
+  const showSigBlock = ready && (Boolean(sigUrl) || sigNameVal.length > 0);
+  ovSigWrap.style.display = showSigBlock ? 'flex' : 'none';
+  ovSig.style.display = sigUrl ? 'block' : 'none';
+  if (sigUrl && ovSig.getAttribute('src') !== sigUrl) ovSig.src = sigUrl;
+  ovSigLine.style.backgroundColor = $('colorInput').value;
+  ovSigName.textContent = sigNameVal;
+  ovSigName.style.color = $('colorInput').value;
+  const dispH = img.clientHeight || 400;
+  ovSigName.style.fontSize = `${Math.max(8, dispH * 0.022)}px`;
+  ovSig.style.maxHeight = `${Math.max(24, dispH * 0.085)}px`;
+}
+
+function renderBlock(key, filledChars, hlContainer, textContainer, handleEl) {
+  hlContainer.replaceChildren();
+  textContainer.replaceChildren();
+  const size = Math.max(8, Math.floor(natH * parseFloat(el(key + '_size').value) / 100));
+  const x = natW * parseFloat(el(key + '_x').value) / 100;
+  const y = natH * parseFloat(el(key + '_y').value) / 100;
+  const maxW = key === 'body' ? natW * parseFloat(el('width').value) / 100 : natW;
+  const lines = wrapChars(filledChars, size, maxW);
+
+  lines.forEach((line, n) => {
+    const lineY = y + n * size * 1.8;
+    const totalW = lineWidth(line, size);
+    const startX = x - totalW / 2;
+
+    let cx = startX;
+    for (const seg of segmentChars(line)) {
+      const segW = measureSegWidth(seg.text, seg.st, size);
+      if (seg.st.h) {
+        const rect = document.createElement('div');
+        rect.className = 'hl-rect';
+        rect.style.left = `${cx}px`;
+        rect.style.top = `${lineY - size * 0.65}px`;
+        rect.style.width = `${segW}px`;
+        rect.style.height = `${size * 1.3}px`;
+        rect.style.backgroundColor = seg.st.h;
+        hlContainer.appendChild(rect);
+      }
+      cx += segW;
+    }
+
+    const lineDiv = document.createElement('div');
+    lineDiv.className = 'pline';
+    lineDiv.style.left = `${startX}px`;
+    lineDiv.style.top = `${lineY - size * 0.65}px`;
+    lineDiv.style.height = `${size * 1.3}px`;
+    lineDiv.style.fontSize = `${size}px`;
+
+    const strut = document.createElement('span');
+    strut.className = 'strut';
+    strut.style.height = `${size}px`;
+    lineDiv.appendChild(strut);
+
+    const groups = [];
+    for (const item of line) {
+      const gk = `${styleKey(item.st)}|${item.isPlaceholder ? 1 : 0}|${item.isPlaceholder ? item.srcStart : ''}|${item.isPlaceholder ? item.srcEnd : ''}`;
+      const prev = groups[groups.length - 1];
+      if (prev && prev.gk === gk) {
+        prev.text += item.ch;
+        prev.srcIndices.push(item.srcStart);
+      } else {
+        groups.push({gk, text: item.ch, st: item.st, isPlaceholder: item.isPlaceholder, srcStart: item.srcStart, srcEnd: item.srcEnd, srcIndices: [item.srcStart]});
+      }
+    }
+
+    for (const g of groups) {
+      const sp = document.createElement('span');
+      const family = FONT_FAMILIES.includes(g.st.f) ? g.st.f : 'Sans';
+      sp.style.fontFamily = `c-${family}`;
+      sp.style.fontWeight = g.st.b ? '700' : '400';
+      sp.style.fontSize = `${size}px`;
+      sp.style.color = g.st.c;
+      sp.textContent = g.text;
+      if (key === 'body') {
+        spanInfo.set(sp, {isPlaceholder: g.isPlaceholder, srcStart: g.srcStart, srcEnd: g.srcEnd, srcIndices: g.srcIndices});
+      }
+      lineDiv.appendChild(sp);
+    }
+    textContainer.appendChild(lineDiv);
+  });
+
+  const dispW = img.clientWidth;
+  const scale = natW ? dispW / natW : 1;
+  const topPx = (y - size * 0.65) * scale - 6;
+  handleEl.style.left = `${(x / natW) * 100}%`;
+  handleEl.style.top = `${Math.max(22, topPx)}px`;
+}
+
+function renderPreview() {
+  updateHandlesVisibility();
+  renderOverlays();
+  if (!(natW > 0 && natH > 0 && img.complete && img.naturalWidth > 0)) return;
+  const dispW = img.clientWidth;
+  if (!dispW) return;
+  const scale = dispW / natW;
+  stage.style.width = `${natW}px`;
+  stage.style.height = `${natH}px`;
+  stage.style.transform = `scale(${scale})`;
+
+  const baseColor = $('colorInput').value;
+  const row = getEffectiveRow();
+  const bodyRes = buildFilledChars(old, styles, row, baseColor);
+  const idText = $('idPattern').value;
+  const idStyles = Array.from({length: idText.length}, () => ({}));
+  const idRes = buildFilledChars(idText, idStyles, row, baseColor);
+
+  renderBlock('body', bodyRes.chars, bodyHl, bodyLayer, dragBody);
+  renderBlock('id', idRes.chars, idHl, idLayer, dragId);
+
+  if (bodyRes.missingErr) msg.textContent = bodyRes.missingErr;
+  else if (idRes.missingErr) msg.textContent = idRes.missingErr;
+}
+
+// Selection mapping for preview -> shared `old` / `styles`
+function expandPlaceholders(a, b) {
+  let startIdx = a;
+  let endIdx = b;
+  const re = new RegExp(ANY_PLACEHOLDER_RE.source, 'g');
+  let m;
+  while ((m = re.exec(old)) !== null) {
+    const phEnd = m.index + m[0].length;
+    if (startIdx < phEnd && endIdx > m.index) {
+      startIdx = Math.min(startIdx, m.index);
+      endIdx = Math.max(endIdx, phEnd);
+    }
+  }
+  return {start: startIdx, end: endIdx};
+}
+
+function getPreviewSourceRange() {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+  const range = sel.getRangeAt(0);
+  if (!bodyLayer.contains(range.startContainer) && !bodyLayer.contains(range.endContainer)) return null;
+  let a = Infinity;
+  let b = -Infinity;
+  for (const sp of bodyLayer.querySelectorAll('.pline span:not(.strut)')) {
+    if (!range.intersectsNode(sp)) continue;
+    const info = spanInfo.get(sp);
+    if (!info) continue;
+    const node = sp.firstChild;
+    if (!node || node.nodeType !== Node.TEXT_NODE) continue;
+    let ls = 0;
+    let le = node.textContent.length;
+    if (range.startContainer === node) ls = range.startOffset;
+    else if (range.startContainer === sp) ls = range.startOffset > 0 ? node.textContent.length : 0;
+    if (range.endContainer === node) le = range.endOffset;
+    else if (range.endContainer === sp) le = range.endOffset > 0 ? node.textContent.length : 0;
+    if (ls >= le) continue;
+    if (info.isPlaceholder) {
+      a = Math.min(a, info.srcStart);
+      b = Math.max(b, info.srcEnd);
+    } else {
+      for (let i = ls; i < le; i++) {
+        a = Math.min(a, info.srcIndices[i]);
+        b = Math.max(b, info.srcIndices[i] + 1);
+      }
+    }
+  }
+  if (a === Infinity || b === -Infinity || a >= b) return null;
+  return expandPlaceholders(a, b);
+}
+
+function recordPreviewSelection() {
+  const r = getPreviewSourceRange();
+  if (r) lastSel = {...r, source: 'preview'};
+}
+function recordEditorSelection() {
+  const a = ed.selectionStart;
+  const b = ed.selectionEnd;
+  if (typeof a === 'number' && typeof b === 'number' && a < b) {
+    lastSel = {...expandPlaceholders(a, b), source: 'ed'};
+  }
+}
+document.addEventListener('selectionchange', recordPreviewSelection);
+bodyLayer.addEventListener('mouseup', recordPreviewSelection);
+ed.addEventListener('select', recordEditorSelection);
+ed.addEventListener('mouseup', recordEditorSelection);
+ed.addEventListener('keyup', recordEditorSelection);
+
+// Keep toolbar button clicks from clearing selection
+$('bar').addEventListener('mousedown', e => {
+  if (e.target.closest('button')) e.preventDefault();
+});
+
+function getActiveRange() {
+  const pr = getPreviewSourceRange();
+  if (pr) { lastSel = {...pr, source: 'preview'}; return pr; }
+  if (document.activeElement === ed && ed.selectionStart < ed.selectionEnd) {
+    const r = expandPlaceholders(ed.selectionStart, ed.selectionEnd);
+    lastSel = {...r, source: 'ed'};
+    return r;
+  }
+  if (lastSel && lastSel.end <= old.length && lastSel.start < lastSel.end) {
+    return expandPlaceholders(lastSel.start, lastSel.end);
+  }
+  return null;
+}
+
+function applyFormat(fn) {
+  const r = getActiveRange();
+  if (!r) {
+    msg.textContent = 'Select some words on the preview or in the sentence box first.';
+    return;
+  }
+  for (let i = r.start; i < r.end; i++) styles[i] = fn(styles[i] || {});
+  msg.textContent = '';
+  sync();
+}
+
+$('ff').onchange = e => { if (e.target.value) applyFormat(s => ({...s, f: e.target.value})); e.target.value = ''; };
+$('bb').onclick = () => {
+  const r = getActiveRange();
+  if (!r) { msg.textContent = 'Select some words on the preview or in the sentence box first.'; return; }
+  const on = !(styles[r.start] && styles[r.start].b);
+  applyFormat(s => ({...s, b: on ? 1 : 0}));
+};
+$('ta').onclick = () => applyFormat(s => ({...s, c: $('tc').value}));
+$('ha').onclick = () => applyFormat(s => ({...s, h: $('hc').value}));
+$('cl').onclick = () => applyFormat(() => ({}));
+
+ed.addEventListener('input', () => {
+  const v = ed.value;
+  let a = 0, z = 0;
+  while (a < old.length && a < v.length && old[a] === v[a]) a++;
+  while (z < old.length - a && z < v.length - a && old[old.length - 1 - z] === v[v.length - 1 - z]) z++;
+  const base = styles[a - 1] || styles[a] || {};
+  styles.splice(a, old.length - a - z, ...Array.from({length: v.length - a - z}, () => ({...base})));
+  old = v;
+  lastSel = null;
+  msg.textContent = '';
+  sync();
+});
+
+// Drag handles
+let drag = null;
+function startDrag(key, handleEl, e) {
+  if (!(natW > 0 && natH > 0)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  handleEl.setPointerCapture(e.pointerId);
+  handleEl.classList.add('active');
+  drag = {k: key, el: handleEl, r: img.getBoundingClientRect(), sx: e.clientX, sy: e.clientY, x: parseFloat(el(key + '_x').value), y: parseFloat(el(key + '_y').value)};
+}
+function moveDrag(e) {
+  if (!drag) return;
+  const nx = Math.min(100, Math.max(0, drag.x + (e.clientX - drag.sx) / drag.r.width * 100));
+  const ny = Math.min(100, Math.max(0, drag.y + (e.clientY - drag.sy) / drag.r.height * 100));
+  el(drag.k + '_x').value = nx.toFixed(1);
+  el(drag.k + '_y').value = ny.toFixed(1);
+  $('sv-' + drag.k + '_x').textContent = el(drag.k + '_x').value;
+  $('sv-' + drag.k + '_y').textContent = el(drag.k + '_y').value;
+  renderPreview();
+}
+function endDrag() {
+  if (!drag) return;
+  drag.el.classList.remove('active');
+  drag = null;
+}
+dragBody.addEventListener('pointerdown', e => startDrag('body', dragBody, e));
+dragId.addEventListener('pointerdown', e => startDrag('id', dragId, e));
+[dragBody, dragId].forEach(h => {
+  h.addEventListener('pointermove', moveDrag);
+  h.addEventListener('pointerup', endDrag);
+  h.addEventListener('pointercancel', endDrag);
+});
+
+// Template selection
+function selectBuiltinTemplate(tid) {
+  $('templateId').value = tid;
+  if (hasCustomTemplate()) {
+    el('template').value = '';
+    $('tplUploadName').textContent = 'Upload PNG / JPG';
+    $('tplUploadBox').classList.remove('has-file');
+  }
+  if (tplUrl) { URL.revokeObjectURL(tplUrl); tplUrl = ''; }
+  const meta = TEMPLATES.find(t => t.id === tid) || TEMPLATES[0];
+  $('tplLabel').textContent = meta.name;
+  document.querySelectorAll('.tpl-card').forEach(c => c.classList.toggle('selected', c.dataset.tpl === tid));
+  natW = 0; natH = 0;
+  updateHandlesVisibility();
+  img.src = `/templates/${tid}.png`;
+}
+
+img.addEventListener('load', () => {
+  natW = img.naturalWidth;
+  natH = img.naturalHeight;
+  renderPreview();
+});
+img.addEventListener('error', () => {
+  natW = 0; natH = 0;
+  updateHandlesVisibility();
+  msg.textContent = 'Could not load the template image.';
+});
+
+// File upload handlers
+el('template').addEventListener('change', () => {
+  const file = el('template').files[0];
+  if (tplUrl) { URL.revokeObjectURL(tplUrl); tplUrl = ''; }
+  if (!file) { selectBuiltinTemplate($('templateId').value); return; }
+  msg.textContent = '';
+  $('tplUploadName').textContent = file.name;
+  $('tplUploadBox').classList.add('has-file');
+  $('tplLabel').textContent = 'Custom upload';
+  document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('selected'));
+  natW = 0; natH = 0;
+  updateHandlesVisibility();
+  tplUrl = URL.createObjectURL(file);
+  img.src = tplUrl;
+});
+$('clearTpl').addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation();
+  el('template').value = '';
+  $('tplUploadName').textContent = 'Upload PNG / JPG';
+  $('tplUploadBox').classList.remove('has-file');
+  selectBuiltinTemplate($('templateId').value || 'royal_navy');
+});
+
+el('logo').addEventListener('change', () => {
+  const file = el('logo').files[0];
+  if (logoUrl) { URL.revokeObjectURL(logoUrl); logoUrl = ''; }
+  if (file) {
+    logoUrl = URL.createObjectURL(file);
+    $('logoName').textContent = file.name;
+    $('logoBox').classList.add('has-file');
+  } else {
+    $('logoName').textContent = 'Optional overlay';
+    $('logoBox').classList.remove('has-file');
+  }
+  renderOverlays();
+});
+$('clearLogo').addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation();
+  el('logo').value = '';
+  if (logoUrl) { URL.revokeObjectURL(logoUrl); logoUrl = ''; }
+  $('logoName').textContent = 'Optional overlay';
+  $('logoBox').classList.remove('has-file');
+  renderOverlays();
+});
+
+el('signature').addEventListener('change', () => {
+  const file = el('signature').files[0];
+  if (sigUrl) { URL.revokeObjectURL(sigUrl); sigUrl = ''; }
+  if (file) {
+    sigUrl = URL.createObjectURL(file);
+    $('sigName').textContent = file.name;
+    $('sigBox').classList.add('has-file');
+  } else {
+    $('sigName').textContent = 'Authorised sign';
+    $('sigBox').classList.remove('has-file');
+  }
+  renderOverlays();
+});
+$('clearSig').addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation();
+  el('signature').value = '';
+  if (sigUrl) { URL.revokeObjectURL(sigUrl); sigUrl = ''; }
+  $('sigName').textContent = 'Authorised sign';
+  $('sigBox').classList.remove('has-file');
+  renderOverlays();
+});
+
+// CSV / Excel upload & preview-data fetch
+let dataTimer;
+async function fetchPreviewData() {
+  const file = el('data').files[0];
+  if (!file) {
+    currentCsvRow = null;
+    $('rowStatus').textContent = 'Single certificate mode';
+    renderPreview();
+    return;
+  }
+  $('dataName').textContent = file.name;
+  $('dataBox').classList.add('has-file');
+  const n = ++latestDataReq;
+  try {
+    const fd = new FormData(f);
+    const res = await fetch('/preview-data', {method: 'POST', body: fd});
+    const json = await res.json();
+    if (n !== latestDataReq) return;
+    if (!res.ok) {
+      msg.textContent = json.error || 'Could not read data file.';
+      currentCsvRow = null;
+      $('rowStatus').textContent = 'Data error';
+      renderPreview();
+      return;
+    }
+    msg.textContent = '';
+    currentCsvRow = json.row;
+    syncFieldsFromCsvRow(json.row);
+    $('rowInput').max = String(json.total_rows || 1);
+    $('rowStatus').textContent = `Row ${json.row_index} of ${json.total_rows}`;
+    // Update ID pattern smoothly if CSV uses legacy ID column
+    if (Object.prototype.hasOwnProperty.call(json.row, 'ID') && !Object.prototype.hasOwnProperty.call(json.row, 'Certificate ID') && $('idPattern').value === '{Certificate ID}') {
+      $('idPattern').value = '{ID}';
+    }
+    renderPreview();
+  } catch (err) {
+    if (n !== latestDataReq) return;
+    msg.textContent = err.message || 'Network error while reading data.';
+  }
+}
+el('data').addEventListener('change', fetchPreviewData);
+$('clearData').addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation();
+  el('data').value = '';
+  $('dataName').textContent = 'CSV / Excel (optional)';
+  $('dataBox').classList.remove('has-file');
+  currentCsvRow = null;
+  $('rowStatus').textContent = 'Single certificate mode';
+  msg.textContent = '';
+  renderPreview();
+});
+$('rowInput').addEventListener('input', () => {
+  clearTimeout(dataTimer);
+  dataTimer = setTimeout(fetchPreviewData, 160);
+});
+
+// Certificate Fields & Show Fields toggle
+$('showFieldsToggle').addEventListener('change', e => {
+  $('fieldsGrid').classList.toggle('hidden', !e.target.checked);
+});
+for (const [col, inp] of Object.entries(FIELD_INPUTS)) {
+  inp.addEventListener('input', () => {
+    if (col === 'Signatory Name') $('signatoryHidden').value = inp.value;
+    renderPreview();
+  });
+}
+
+// Text color swatches
+function setBaseColor(hex) {
+  $('colorInput').value = hex;
+  $('colorPicker').value = hex;
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.color.toLowerCase() === hex.toLowerCase());
+  });
+  sync();
+}
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => setBaseColor(sw.dataset.color));
+});
+$('colorPicker').addEventListener('input', e => setBaseColor(e.target.value));
+
+$('idPattern').addEventListener('input', renderPreview);
+slidersEl.addEventListener('input', renderPreview);
+
+// Generate & Download (shared by Generate Certificate & Download buttons)
+async function generateAndDownload() {
+  msg.textContent = '';
+  const genBtn = $('genBtn');
+  const dlBtn = $('downloadBtn');
+  genBtn.disabled = true;
+  dlBtn.disabled = true;
+  $('genBtnLabel').textContent = 'Generating...';
+  try {
+    const fd = new FormData(f);
+    if (!el('data').files[0]) {
+      fd.set('manual_row', JSON.stringify(getEffectiveRow()));
+    }
+    const res = await fetch('/generate', {method: 'POST', body: fd});
+    if (!res.ok) {
+      let errText = 'Generation failed.';
+      try { errText = (await res.json()).error || errText; } catch {}
+      throw new Error(errText);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'certificates.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    addHistoryEntry({
+      time: new Date().toLocaleString(),
+      recipient: FIELD_INPUTS['Name'].value.trim() || 'Certificate',
+      template: $('tplLabel').textContent,
+      format: ($('formatSelect').value || 'png').toUpperCase() + ' + PPTX',
+      source: el('data').files[0] ? el('data').files[0].name : 'Single manual entry',
+    });
+    showToast('Certificates ZIP downloaded!');
+  } catch (err) {
+    msg.textContent = err.message || 'Generation failed.';
+  } finally {
+    genBtn.disabled = false;
+    dlBtn.disabled = false;
+    $('genBtnLabel').textContent = 'Generate Certificate';
+  }
+}
+
+f.addEventListener('submit', e => { e.preventDefault(); generateAndDownload(); });
+$('downloadBtn').addEventListener('click', generateAndDownload);
+
+// History in localStorage
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_HIST) || '[]'); } catch { return []; }
+}
+function saveHistory(items) {
+  localStorage.setItem(STORAGE_HIST, JSON.stringify(items.slice(0, 30)));
+  renderHistory();
+}
+function addHistoryEntry(entry) {
+  const items = getHistory();
+  items.unshift({id: Date.now(), ...entry});
+  saveHistory(items);
+}
+function renderHistory() {
+  const items = getHistory();
+  $('histBadge').textContent = String(items.length);
+  const list = $('historyList');
+  list.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'No certificates generated yet. Create one on the Home tab to see it here.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    const title = document.createElement('strong');
+    title.textContent = item.recipient;
+    const sub = document.createElement('span');
+    const tag = document.createElement('span');
+    tag.className = 'history-tag';
+    tag.textContent = item.format;
+    const info = document.createTextNode(`${item.template} • ${item.source} • ${item.time}`);
+    sub.append(tag, info);
+    meta.append(title, sub);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn-outline';
+    del.textContent = 'Delete';
+    del.addEventListener('click', () => {
+      saveHistory(getHistory().filter(x => x.id !== item.id));
+    });
+    row.append(meta, del);
+    list.appendChild(row);
+  }
+}
+$('clearHistoryBtn').addEventListener('click', () => {
+  saveHistory([]);
+  showToast('History cleared');
+});
+
+// Theme & Preferences
+function applyTheme(mode) {
+  document.documentElement.setAttribute('data-theme', mode);
+  $('themeIconSun').style.display = mode === 'dark' ? 'none' : 'block';
+  $('themeIconMoon').style.display = mode === 'dark' ? 'block' : 'none';
+  $('prefTheme').value = mode;
+}
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(STORAGE_PREFS) || '{}');
+    applyTheme(p.theme === 'dark' ? 'dark' : 'light');
+    if (p.format) { $('formatSelect').value = p.format; $('prefFormat').value = p.format; }
+    if (p.color) { setBaseColor(p.color); $('prefColor').value = p.color; }
+  } catch {
+    applyTheme('light');
+  }
+}
+function savePrefs(p) {
+  localStorage.setItem(STORAGE_PREFS, JSON.stringify(p));
+}
+$('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  savePrefs({theme: next, format: $('formatSelect').value, color: $('colorInput').value});
+});
+$('savePrefsBtn').addEventListener('click', () => {
+  applyTheme($('prefTheme').value);
+  $('formatSelect').value = $('prefFormat').value;
+  setBaseColor($('prefColor').value);
+  savePrefs({theme: $('prefTheme').value, format: $('prefFormat').value, color: $('prefColor').value});
+  showToast('Default preferences saved');
+});
+$('resetLayoutBtn').addEventListener('click', () => {
+  for (const [n, , v] of SLIDERS) {
+    el(n).value = String(v);
+    $('sv-' + n).textContent = String(v);
+  }
+  $('idPattern').value = '{Certificate ID}';
+  renderPreview();
+  showToast('Layout sliders reset');
+});
+$('resetSentenceBtn').addEventListener('click', () => {
+  loadSentence(DEFAULT_SENTENCE);
+  sync();
+  showToast('Sentence reset to default');
+});
+$('clearAllDataBtn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_HIST);
+  localStorage.removeItem(STORAGE_PREFS);
+  applyTheme('light');
+  setBaseColor('#0b2447');
+  $('formatSelect').value = 'png';
+  renderHistory();
+  showToast('All local data reset');
+});
+
+// Admin Panel
+async function loadAdminStats() {
+  try {
+    const res = await fetch('/admin/stats');
+    if (!res.ok) return;
+    const data = await res.json();
+    $('admExports').textContent = String(data.total_exports || 0);
+    $('admCerts').textContent = String(data.total_certificates || 0);
+    $('admTpls').textContent = String((data.templates || []).length);
+    $('admFonts').textContent = String((data.fonts || []).length);
+    const list = $('adminLogList');
+    list.replaceChildren();
+    if (!data.logs || !data.logs.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No server-side exports recorded in this session yet.';
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of data.logs) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const meta = document.createElement('div');
+      meta.className = 'history-meta';
+      const title = document.createElement('strong');
+      title.textContent = `${item.count} certificate${item.count === 1 ? '' : 's'} — ${item.template}`;
+      const sub = document.createElement('span');
+      const tag = document.createElement('span');
+      tag.className = 'history-tag';
+      tag.textContent = item.format;
+      sub.append(tag, document.createTextNode(`${item.source} • ${item.time}`));
+      meta.append(title, sub);
+      row.appendChild(meta);
+      list.appendChild(row);
+    }
+  } catch {}
+}
+$('refreshAdminBtn').addEventListener('click', () => {
+  loadAdminStats();
+  showToast('Admin stats refreshed');
+});
+$('clearAdminLogsBtn').addEventListener('click', async () => {
+  await fetch('/admin/clear-logs', {method: 'POST'});
+  loadAdminStats();
+  showToast('Server logs cleared');
+});
+
+// Sidebar Navigation
+const PAGE_META = {
+  home: ['Certificate Generator', 'Fill in the details and generate your certificate'],
+  templates: ['Templates', 'Choose one of our 4 original blank designs or upload your own'],
+  history: ['History', 'Recent certificate exports saved locally in your browser'],
+  settings: ['Settings', 'Configure default appearance, format, and layout options'],
+  help: ['Help & Guide', 'Quick tips for CSV columns, word formatting, and exports'],
+  admin: ['Admin Panel', 'Monitor server exports, certificate counts, and system resources'],
+};
+function switchView(name) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  const [title, sub] = PAGE_META[name] || PAGE_META.home;
+  $('pageTitle').textContent = title;
+  $('pageSub').textContent = sub;
+  if (name === 'home') renderPreview();
+  if (name === 'admin') loadAdminStats();
+}
+document.querySelectorAll('.nav-btn').forEach(b => {
+  b.addEventListener('click', () => switchView(b.dataset.view));
+});
+
+// Resize observer for crisp preview scaling
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(renderPreview).observe(img);
+else window.addEventListener('resize', renderPreview);
+
+// Preload fonts
+async function preloadFonts() {
+  try {
+    await Promise.all(FONT_FAMILIES.flatMap(fam => [
+      document.fonts.load(`400 24px c-${fam}`),
+      document.fonts.load(`700 24px c-${fam}`),
+    ]));
+    await document.fonts.ready;
+  } catch {}
+  sync();
+}
+
+// Init
+buildTemplateUI();
+loadPrefs();
+renderHistory();
+sync();
+selectBuiltinTemplate('royal_navy');
+preloadFonts();
+</script>
+</body>
+</html>

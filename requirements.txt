@@ -1,0 +1,5 @@
+flask
+pandas
+openpyxl
+Pillow>=10
+python-pptx
