@@ -392,15 +392,12 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
   <!-- Purple Gradient Sidebar -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/>
-          <path d="M9 12l2 2 4-4"/>
-        </svg>
+      <div class="brand-mark" style="padding:2px;overflow:hidden">
+        <img src="logo.jpg" alt="KM UniTech Logo" style="width:100%;height:100%;object-fit:cover;border-radius:11px">
       </div>
       <div>
         <div class="brand-title">Certificate<br>Generator</div>
-        <div class="brand-sub">Studio Edition</div>
+        <div class="brand-sub">KM UniTech</div>
       </div>
     </div>
 
@@ -425,6 +422,10 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
       <button type="button" class="nav-btn" data-view="help">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
         <span>Help</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="about">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
+        <span>About</span>
       </button>
       <button type="button" class="nav-btn" data-view="admin">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.8 1.8 3.2-3.6"/></svg>
@@ -768,6 +769,18 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
         </div>
       </section>
     </div>
+    <!-- ABOUT VIEW -->
+    <div id="view-about" class="view">
+      <section class="card" style="max-width:720px;margin:0 auto;text-align:center;padding:32px 24px">
+        <img src="logo.jpg" alt="KM Universal Tech Solutions Logo" style="width:140px;height:140px;object-fit:contain;border-radius:20px;border:1px solid var(--border);box-shadow:var(--shadow-sm);background:#fff;padding:6px;margin:0 auto 18px;display:block">
+        <h2 style="margin:0 0 6px;font-size:24px;font-weight:800;letter-spacing:-.02em">KM Universal Tech Solutions</h2>
+        <p style="margin:0 0 18px;font-size:15px;font-weight:700;color:var(--primary)">KM UniTech</p>
+        <p style="margin:0 auto;max-width:540px;font-size:14px;line-height:1.65;color:var(--muted)">
+          KM Universal Tech Solutions (KM UniTech) builds practical automation and learning tools. This Certificate Generator lets organisations design, preview, and export print-ready PNG, JPG, and editable PowerPoint certificates for workshops, courses, and events.
+        </p>
+      </section>
+    </div>
+
     <!-- ADMIN VIEW -->
     <div id="view-admin" class="view">
       <section class="card">
@@ -1843,6 +1856,7 @@ const PAGE_META = {
   history: ['History', 'Recent certificate exports saved locally in your browser'],
   settings: ['Settings', 'Configure default appearance, format, and layout options'],
   help: ['Help & Guide', 'Quick tips for CSV columns, word formatting, and exports'],
+  about: ['About Us', 'KM Universal Tech Solutions (KM UniTech)'],
   admin: ['Admin Panel', 'Monitor server exports, certificate counts, and system resources'],
 };
 function switchView(name) {
