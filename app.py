@@ -1,4 +1,4 @@
-import io, json, re, time, zipfile
+import io, json, os, re, time, zipfile
 from functools import lru_cache
 from pathlib import Path
 import pandas as pd
@@ -531,4 +531,4 @@ def admin_clear_logs():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
