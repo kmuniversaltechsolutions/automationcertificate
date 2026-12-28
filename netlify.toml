@@ -1,42 +1,38 @@
 [build]
   publish = "static"
 
-# If you host app.py on a Python host (e.g. Render, Railway, Fly.io),
-# replace https://YOUR-PYTHON-BACKEND.onrender.com with your backend URL
-# and uncomment the redirects below:
-#
-# [[redirects]]
-#   from = "/templates/*"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/templates/:splat"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/fonts/*"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/fonts/:splat"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/preview-data"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/preview-data"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/preview"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/preview"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/generate"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/generate"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/admin/*"
-#   to = "https://YOUR-PYTHON-BACKEND.onrender.com/admin/:splat"
-#   status = 200
-#   force = true
+[[redirects]]
+  from = "/templates/*"
+  to = "https://certificate-automation-b3nz.onrender.com/templates/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/fonts/*"
+  to = "https://certificate-automation-b3nz.onrender.com/fonts/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/preview-data"
+  to = "https://certificate-automation-b3nz.onrender.com/preview-data"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/preview"
+  to = "https://certificate-automation-b3nz.onrender.com/preview"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/generate"
+  to = "https://certificate-automation-b3nz.onrender.com/generate"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin/*"
+  to = "https://certificate-automation-b3nz.onrender.com/admin/:splat"
+  status = 200
+  force = true
