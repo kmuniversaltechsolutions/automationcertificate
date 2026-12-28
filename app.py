@@ -430,6 +430,11 @@ def favicon():
     return "", 204
 
 
+@app.get("/logo.jpg")
+def logo_file():
+    return app.send_static_file("logo.jpg")
+
+
 @app.get("/templates/<name>.png")
 def template_image(name):
     if name not in BUILTIN_TEMPLATES:
