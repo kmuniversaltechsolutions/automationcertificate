@@ -1601,12 +1601,19 @@ async function fetchPreviewData() {
   $('dataBox').classList.add('has-file');
   const n = ++latestDataReq;
   try {
-    const fd = new FormData(f);
+    const fd = new FormData();
+    fd.append('data', file);
+    fd.append('row', $('rowInput').value || '1');
+    fd.append('runs', $('runsInput').value || '[]');
+    fd.append('id', $('idPattern').value || '');
+    fd.append('color', $('colorInput').value || '#0b2447');
     const res = await fetch('/preview-data', {method: 'POST', body: fd});
-    const json = await res.json();
+    const text = await res.text();
+    let json = {};
+    try { json = JSON.parse(text); } catch {}
     if (n !== latestDataReq) return;
     if (!res.ok) {
-      msg.textContent = json.error || 'Could not read data file.';
+      msg.textContent = json.error || `Server error (${res.status}) while reading data file.`;
       currentCsvRow = null;
       $('rowStatus').textContent = 'Data error';
       renderPreview();
@@ -1671,32 +1678,52 @@ $('colorPicker').addEventListener('input', e => setBaseColor(e.target.value));
 $('idPattern').addEventListener('input', renderPreview);
 slidersEl.addEventListener('input', renderPreview);
 
-// Generate & Download (shared by Generate Certificate & Download buttons)
+// Generate & Download (async job + progress polling so large 300/500+ datasets never time out)
 async function generateAndDownload() {
   msg.textContent = '';
   const genBtn = $('genBtn');
   const dlBtn = $('downloadBtn');
   genBtn.disabled = true;
   dlBtn.disabled = true;
-  $('genBtnLabel').textContent = 'Generating...';
+  $('genBtnLabel').textContent = 'Starting...';
   try {
     const fd = new FormData(f);
     if (!el('data').files[0]) {
       fd.set('manual_row', JSON.stringify(getEffectiveRow()));
     }
-    const res = await fetch('/generate', {method: 'POST', body: fd});
-    if (!res.ok) {
-      let errText = 'Generation failed.';
-      try { errText = (await res.json()).error || errText; } catch {}
-      throw new Error(errText);
+    const startRes = await fetch('/generate-start', {method: 'POST', body: fd});
+    const startText = await startRes.text();
+    let startJson = {};
+    try { startJson = JSON.parse(startText); } catch {}
+    if (!startRes.ok || !startJson.job_id) {
+      throw new Error(startJson.error || `Generation failed (${startRes.status}).`);
     }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
+
+    const jobId = startJson.job_id;
+    const total = startJson.total || 1;
+    $('genBtnLabel').textContent = `Generating 0 / ${total}...`;
+
+    while (true) {
+      await new Promise(r => setTimeout(r, 700));
+      const stRes = await fetch(`/generate-status/${jobId}`);
+      const stText = await stRes.text();
+      let st = {};
+      try { st = JSON.parse(stText); } catch {}
+      if (!stRes.ok) {
+        throw new Error(st.error || `Status check failed (${stRes.status}).`);
+      }
+      if (st.status === 'error') {
+        throw new Error(st.error || 'Generation failed.');
+      }
+      $('genBtnLabel').textContent = `Generating ${st.done || 0} / ${st.total || total}...`;
+      if (st.status === 'done') break;
+    }
+
+    $('genBtnLabel').textContent = 'Downloading ZIP...';
     const a = document.createElement('a');
-    a.href = url;
+    a.href = `/generate-download/${jobId}`;
     a.download = 'certificates.zip';
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
 
     addHistoryEntry({
       time: new Date().toLocaleString(),

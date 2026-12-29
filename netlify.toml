@@ -32,6 +32,24 @@
   force = true
 
 [[redirects]]
+  from = "/generate-start"
+  to = "https://certificate-automation-b3nz.onrender.com/generate-start"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/generate-status/*"
+  to = "https://certificate-automation-b3nz.onrender.com/generate-status/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/generate-download/*"
+  to = "https://certificate-automation-b3nz.onrender.com/generate-download/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/admin/*"
   to = "https://certificate-automation-b3nz.onrender.com/admin/:splat"
   status = 200

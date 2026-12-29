@@ -1,4 +1,4 @@
-import io, json, os, re, time, zipfile
+import io, json, os, re, threading, time, uuid, zipfile
 from functools import lru_cache
 from pathlib import Path
 import pandas as pd
@@ -28,10 +28,16 @@ BUILTIN_TEMPLATES = {
 }
 
 ADMIN_LOGS = []
+JOBS = {}
+
+
+@lru_cache(maxsize=64)
+def _cached_font(font_name, bold, size):
+    return ImageFont.truetype(str(FONT / FONTS[font_name][1 if bold else 0]), size)
 
 
 def font(style, size):
-    return ImageFont.truetype(str(FONT / FONTS[style[0]][1 if style[1] else 0]), size)
+    return _cached_font(style[0], bool(style[1]), size)
 
 
 def _draw_royal_navy(W, H):
@@ -484,26 +490,43 @@ def preview():
     return send_file(out, mimetype="image/png")
 
 
+def _build_zip_bytes(tpl, rows, form, logo_img=None, sig_img=None, fmt="png", progress_cb=None):
+    W, H = tpl.size
+    if logo_img is not None:
+        logo_img = _fit_overlay(logo_img, W * 0.18, H * 0.10)
+    if sig_img is not None:
+        sig_img = _fit_overlay(sig_img, W * 0.20, H * 0.085)
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
+        for i, row in enumerate(rows, 1):
+            raw_name = row.get("Name") or next(iter(row.values()), "certificate")
+            name = re.sub(r"[^\w\- ]", "", str(raw_name)).strip() or "certificate"
+            buf = io.BytesIO()
+            img = render(tpl, row, form, logo_img=logo_img, sig_img=sig_img)
+            if fmt == "jpg":
+                img.save(buf, "JPEG", quality=92)
+            else:
+                img.save(buf, "PNG", compress_level=1)
+            z.writestr(f"images/{i:03d}_{name}.{fmt}", buf.getvalue())
+            if progress_cb:
+                progress_cb(i)
+        z.writestr("certificates_editable.pptx", pptx_file(tpl, rows, form, logo_img=logo_img, sig_img=sig_img))
+    out.seek(0)
+    return out.getvalue()
+
+
 @app.post("/generate")
 def generate():
     rows, tpl = inputs()
     logo_img = _read_optional_image("logo")
     sig_img = _read_optional_image("signature")
     fmt = "jpg" if request.form.get("format") == "jpg" else "png"
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w") as z:
-        for i, row in enumerate(rows, 1):
-            raw_name = row.get("Name") or next(iter(row.values()), "certificate")
-            name = re.sub(r"[^\w\- ]", "", str(raw_name)).strip() or "certificate"
-            buf = io.BytesIO()
-            render(tpl, row, request.form, logo_img=logo_img, sig_img=sig_img).save(
-                buf, "JPEG" if fmt == "jpg" else "PNG", quality=95
-            )
-            z.writestr(f"images/{i:03d}_{name}.{fmt}", buf.getvalue())
-        z.writestr("certificates_editable.pptx", pptx_file(tpl, rows, request.form, logo_img=logo_img, sig_img=sig_img))
+    form_data = request.form.to_dict()
+    zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, fmt=fmt)
 
     tfile = request.files.get("template")
-    tpl_label = tfile.filename if (tfile and tfile.filename) else BUILTIN_TEMPLATES.get(request.form.get("template_id", "royal_navy"), "Custom")
+    tpl_label = tfile.filename if (tfile and tfile.filename) else BUILTIN_TEMPLATES.get(form_data.get("template_id", "royal_navy"), "Custom")
     dfile = request.files.get("data")
     ADMIN_LOGS.insert(0, {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -514,8 +537,63 @@ def generate():
     })
     del ADMIN_LOGS[100:]
 
-    out.seek(0)
-    return send_file(out, mimetype="application/zip", as_attachment=True, download_name="certificates.zip")
+    return send_file(io.BytesIO(zip_bytes), mimetype="application/zip", as_attachment=True, download_name="certificates.zip")
+
+
+@app.post("/generate-start")
+def generate_start():
+    rows, tpl = inputs()
+    logo_img = _read_optional_image("logo")
+    sig_img = _read_optional_image("signature")
+    fmt = "jpg" if request.form.get("format") == "jpg" else "png"
+    form_data = request.form.to_dict()
+    tfile = request.files.get("template")
+    tpl_label = tfile.filename if (tfile and tfile.filename) else BUILTIN_TEMPLATES.get(form_data.get("template_id", "royal_navy"), "Custom")
+    dfile = request.files.get("data")
+    source_name = dfile.filename if (dfile and dfile.filename) else "Manual entry"
+
+    job_id = uuid.uuid4().hex[:12]
+    JOBS[job_id] = {"status": "running", "done": 0, "total": len(rows), "error": "", "data": None}
+
+    def run():
+        try:
+            def on_progress(done):
+                JOBS[job_id]["done"] = done
+            zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, fmt=fmt, progress_cb=on_progress)
+            JOBS[job_id]["data"] = zip_bytes
+            JOBS[job_id]["status"] = "done"
+            ADMIN_LOGS.insert(0, {
+                "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "count": len(rows),
+                "template": tpl_label,
+                "format": fmt.upper() + " + PPTX",
+                "source": source_name,
+            })
+            del ADMIN_LOGS[100:]
+        except Exception as exc:
+            JOBS[job_id]["error"] = str(exc)
+            JOBS[job_id]["status"] = "error"
+
+    threading.Thread(target=run, daemon=True).start()
+    return jsonify({"job_id": job_id, "total": len(rows)})
+
+
+@app.get("/generate-status/<job_id>")
+def generate_status(job_id):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify(error="Job not found."), 404
+    return jsonify({"status": job["status"], "done": job["done"], "total": job["total"], "error": job["error"]})
+
+
+@app.get("/generate-download/<job_id>")
+def generate_download(job_id):
+    job = JOBS.get(job_id)
+    if not job or job["status"] != "done" or not job["data"]:
+        return jsonify(error="Download not ready."), 404
+    data = job["data"]
+    JOBS.pop(job_id, None)
+    return send_file(io.BytesIO(data), mimetype="application/zip", as_attachment=True, download_name="certificates.zip")
 
 
 @app.get("/admin/stats")
