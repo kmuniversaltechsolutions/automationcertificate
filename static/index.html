@@ -1695,35 +1695,79 @@ async function generateAndDownload() {
     const startText = await startRes.text();
     let startJson = {};
     try { startJson = JSON.parse(startText); } catch {}
-    if (!startRes.ok || !startJson.job_id) {
-      throw new Error(startJson.error || `Generation failed (${startRes.status}).`);
-    }
-
-    const jobId = startJson.job_id;
-    const total = startJson.total || 1;
-    $('genBtnLabel').textContent = `Generating 0 / ${total}...`;
-
-    while (true) {
-      await new Promise(r => setTimeout(r, 700));
-      const stRes = await fetch(`/generate-status/${jobId}`);
-      const stText = await stRes.text();
-      let st = {};
-      try { st = JSON.parse(stText); } catch {}
-      if (!stRes.ok) {
-        throw new Error(st.error || `Status check failed (${stRes.status}).`);
+    if (startRes.status === 404 || (startJson.error && startJson.error.includes('404'))) {
+      // Fallback to synchronous /generate; batch large CSVs into 50-row chunks to avoid Netlify's 26s 504 timeout
+      const dataFile = el('data').files[0];
+      const isCsv = dataFile && dataFile.name.toLowerCase().endsWith('.csv');
+      let batches = [null];
+      if (isCsv) {
+        const csvText = await dataFile.text();
+        const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length > 51) {
+          const header = lines[0];
+          const rows = lines.slice(1);
+          batches = [];
+          for (let i = 0; i < rows.length; i += 50) {
+            const chunk = [header, ...rows.slice(i, i + 50)].join('\n');
+            batches.push(new File([chunk], dataFile.name, {type: 'text/csv'}));
+          }
+        }
       }
-      if (st.status === 'error') {
-        throw new Error(st.error || 'Generation failed.');
+      for (let b = 0; b < batches.length; b++) {
+        $('genBtnLabel').textContent = batches.length > 1
+          ? `Generating batch ${b + 1} / ${batches.length}...`
+          : 'Generating...';
+        const batchFd = new FormData(f);
+        if (!dataFile) {
+          batchFd.set('manual_row', JSON.stringify(getEffectiveRow()));
+        } else if (batches[b]) {
+          batchFd.set('data', batches[b]);
+        }
+        const res = await fetch('/generate', {method: 'POST', body: batchFd});
+        if (!res.ok) {
+          let errText = `Generation failed (${res.status}).`;
+          try { errText = (await res.json()).error || errText; } catch {}
+          throw new Error(errText);
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = batches.length > 1 ? `certificates_part${b + 1}.zip` : 'certificates.zip';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
-      $('genBtnLabel').textContent = `Generating ${st.done || 0} / ${st.total || total}...`;
-      if (st.status === 'done') break;
-    }
+    } else {
+      if (!startRes.ok || !startJson.job_id) {
+        throw new Error(startJson.error || `Generation failed (${startRes.status}).`);
+      }
 
-    $('genBtnLabel').textContent = 'Downloading ZIP...';
-    const a = document.createElement('a');
-    a.href = `/generate-download/${jobId}`;
-    a.download = 'certificates.zip';
-    a.click();
+      const jobId = startJson.job_id;
+      const total = startJson.total || 1;
+      $('genBtnLabel').textContent = `Generating 0 / ${total}...`;
+
+      while (true) {
+        await new Promise(r => setTimeout(r, 700));
+        const stRes = await fetch(`/generate-status/${jobId}`);
+        const stText = await stRes.text();
+        let st = {};
+        try { st = JSON.parse(stText); } catch {}
+        if (!stRes.ok) {
+          throw new Error(st.error || `Status check failed (${stRes.status}).`);
+        }
+        if (st.status === 'error') {
+          throw new Error(st.error || 'Generation failed.');
+        }
+        $('genBtnLabel').textContent = `Generating ${st.done || 0} / ${st.total || total}...`;
+        if (st.status === 'done') break;
+      }
+
+      $('genBtnLabel').textContent = 'Downloading ZIP...';
+      const a = document.createElement('a');
+      a.href = `/generate-download/${jobId}`;
+      a.download = 'certificates.zip';
+      a.click();
+    }
 
     addHistoryEntry({
       time: new Date().toLocaleString(),
