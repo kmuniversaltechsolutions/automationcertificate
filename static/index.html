@@ -297,6 +297,21 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 #ov-sig{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);max-width:92%;max-height:60px;object-fit:contain;display:none;pointer-events:none}
 #ov-sig-line{width:100%;height:2px;background:#0b2447;border-radius:2px}
 #ov-sig-name{margin-top:4px;font-weight:700;text-align:center;white-space:nowrap;font-family:c-Sans,sans-serif;line-height:1.2}
+.esig-drop{
+  border:1.5px dashed var(--border);border-radius:var(--radius-sm);background:var(--input-bg);
+  padding:10px 12px;margin-top:10px;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;
+  transition:border-color .15s,background .15s;position:relative;
+}
+.esig-drop.over,.esig-drop:hover{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.esig-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.esig-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.esig-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card-soft);font-size:11.5px;
+}
+.esig-chip img{height:22px;width:auto;max-width:56px;object-fit:contain;background:#fff;border-radius:4px;padding:1px}
+.esig-chip button{border:0;background:transparent;color:var(--danger);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.esig-ov{position:absolute;transform:translate(-50%,-50%);max-width:18%;max-height:8.5%;object-fit:contain;pointer-events:none}
 #handles{position:absolute;inset:0;pointer-events:none}
 .handle{
   display:none;position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;
@@ -348,6 +363,7 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 #view-admin .card{padding:26px 28px;margin-bottom:26px}
 #view-admin .settings-grid{gap:24px}
 #view-admin .mini-label{margin-top:14px}
+#view-admin textarea.ctrl{min-height:88px;line-height:1.5;padding:10px 12px;resize:vertical}
 #view-admin .history-list{max-height:460px;overflow-y:auto;padding-right:6px}
 .help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .help-item{padding:16px;background:var(--card-soft);border:1px solid var(--border);border-radius:14px}
@@ -564,12 +580,21 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 
           <div class="subhead">
             <span>Certificate Sentence</span>
-            <span class="micro-note">Synced with preview</span>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)">
+              <span>Size</span>
+              <input class="ctrl" type="number" id="bodySizeQuick" min="1" max="8" step="0.1" value="3.4" style="width:68px;padding:4px 7px;font-size:12px">
+            </label>
           </div>
           <div class="textarea-wrap">
             <textarea id="ed" rows="4"></textarea>
             <div id="view"></div>
           </div>
+
+          <div class="esig-drop" id="esigDrop" tabindex="0" title="Click, drag & drop, or paste (Ctrl+V) multiple e-signatures">
+            <strong>+ Add E-Signatures</strong> (drag &amp; drop, click, or paste 2+ signatures)
+            <input type="file" id="esigInput" accept="image/*" multiple>
+          </div>
+          <div class="esig-list" id="esigList"></div>
 
           <div class="subhead"><span>Text Color</span></div>
           <div class="swatch-row" id="swatchRow">
@@ -1776,6 +1801,107 @@ document.querySelectorAll('.swatch').forEach(sw => {
 });
 $('colorPicker').addEventListener('input', e => setBaseColor(e.target.value));
 
+// Visible Sentence Size sync
+$('bodySizeQuick').addEventListener('input', () => {
+  el('body_size').value = $('bodySizeQuick').value;
+  $('sv-body_size').textContent = $('bodySizeQuick').value;
+  renderPreview();
+});
+el('body_size').addEventListener('input', () => {
+  $('bodySizeQuick').value = el('body_size').value;
+});
+
+// Multiple E-Signatures (drag & drop, file picker, or Ctrl+V paste) with preview drag handles
+const extraSigs = []; // {file, url, x, y}
+function addExtraSigFiles(fileList) {
+  for (const file of fileList) {
+    if (!file.type.startsWith('image/')) continue;
+    const idx = extraSigs.length;
+    extraSigs.push({
+      file,
+      url: URL.createObjectURL(file),
+      x: 24 + ((idx * 26) % 60),
+      y: 78,
+    });
+  }
+  renderExtraSigsUI();
+}
+function renderExtraSigsUI() {
+  const list = $('esigList');
+  list.replaceChildren();
+  document.querySelectorAll('.esig-ov, .esig-handle').forEach(n => n.remove());
+
+  extraSigs.forEach((item, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'esig-chip';
+    const cim = document.createElement('img');
+    cim.src = item.url;
+    const lbl = document.createElement('span');
+    lbl.textContent = `Sig ${idx + 1}`;
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.textContent = '×';
+    rm.title = 'Remove signature';
+    rm.addEventListener('click', () => {
+      URL.revokeObjectURL(item.url);
+      extraSigs.splice(idx, 1);
+      renderExtraSigsUI();
+    });
+    chip.append(cim, lbl, rm);
+    list.appendChild(chip);
+
+    const ov = document.createElement('img');
+    ov.className = 'esig-ov';
+    ov.src = item.url;
+    ov.style.left = `${item.x}%`;
+    ov.style.top = `${item.y}%`;
+    $('overlays').appendChild(ov);
+
+    const h = document.createElement('div');
+    h.className = 'handle esig-handle';
+    h.textContent = `⋮⋮ Sig ${idx + 1}`;
+    h.style.display = natW > 0 ? 'block' : 'none';
+    h.style.left = `${item.x}%`;
+    h.style.top = `${item.y}%`;
+    let sdrag = null;
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('active');
+      sdrag = {r: img.getBoundingClientRect(), sx: e.clientX, sy: e.clientY, x: item.x, y: item.y};
+    });
+    h.addEventListener('pointermove', e => {
+      if (!sdrag) return;
+      item.x = Math.min(96, Math.max(4, sdrag.x + (e.clientX - sdrag.sx) / sdrag.r.width * 100));
+      item.y = Math.min(96, Math.max(4, sdrag.y + (e.clientY - sdrag.sy) / sdrag.r.height * 100));
+      ov.style.left = `${item.x}%`;
+      ov.style.top = `${item.y}%`;
+      h.style.left = `${item.x}%`;
+      h.style.top = `${item.y}%`;
+    });
+    const dropSig = () => { if (sdrag) { h.classList.remove('active'); sdrag = null; } };
+    h.addEventListener('pointerup', dropSig);
+    h.addEventListener('pointercancel', dropSig);
+    $('handles').appendChild(h);
+  });
+}
+
+$('esigInput').addEventListener('change', e => {
+  if (e.target.files.length) addExtraSigFiles(e.target.files);
+  e.target.value = '';
+});
+$('esigDrop').addEventListener('dragover', e => { e.preventDefault(); $('esigDrop').classList.add('over'); });
+$('esigDrop').addEventListener('dragleave', () => $('esigDrop').classList.remove('over'));
+$('esigDrop').addEventListener('drop', e => {
+  e.preventDefault();
+  $('esigDrop').classList.remove('over');
+  if (e.dataTransfer.files.length) addExtraSigFiles(e.dataTransfer.files);
+});
+document.addEventListener('paste', e => {
+  const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+  if (files.length) addExtraSigFiles(files);
+});
+
 $('idPattern').addEventListener('input', renderPreview);
 slidersEl.addEventListener('input', renderPreview);
 
@@ -1791,6 +1917,10 @@ async function generateAndDownload() {
     const fd = new FormData(f);
     if (!el('data').files[0]) {
       fd.set('manual_row', JSON.stringify(getEffectiveRow()));
+    }
+    if (extraSigs.length) {
+      extraSigs.forEach(s => fd.append('extra_sigs', s.file));
+      fd.set('extra_sigs_pos', JSON.stringify(extraSigs.map(s => ({x: s.x, y: s.y}))));
     }
     const startRes = await fetch('/generate-start', {method: 'POST', body: fd});
     const startText = await startRes.text();

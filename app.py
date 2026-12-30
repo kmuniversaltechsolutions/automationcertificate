@@ -256,7 +256,25 @@ def _signatory_value(row, form):
     return ""
 
 
-def render(tpl, row, form, logo_img=None, sig_img=None):
+def _read_extra_signatures():
+    files = request.files.getlist("extra_sigs")
+    pos_raw = request.form.get("extra_sigs_pos", "[]")
+    try:
+        positions = json.loads(pos_raw)
+    except Exception:
+        positions = []
+    out = []
+    for idx, f in enumerate(files):
+        if f and f.filename:
+            im = Image.open(f).convert("RGBA")
+            pos = positions[idx] if idx < len(positions) and isinstance(positions[idx], dict) else {}
+            x = float(pos.get("x", 24 + (idx * 26) % 60))
+            y = float(pos.get("y", 78))
+            out.append((im, x, y))
+    return out
+
+
+def render(tpl, row, form, logo_img=None, sig_img=None, extra_sigs=None):
     img = tpl.copy()
     W, H = img.size
     d = ImageDraw.Draw(img)
@@ -287,6 +305,14 @@ def render(tpl, row, form, logo_img=None, sig_img=None):
             sw = sft.getlength(sig_name)
             d.text((line_cx - sw / 2, line_y + int(ssz * 1.15)), sig_name,
                    font=sft, fill=form.get("color", "#0b2447"), anchor="ls")
+
+    # Extra drag-and-drop e-signatures
+    if extra_sigs:
+        for esig_im, ex_pct, ey_pct in extra_sigs:
+            esig = _fit_overlay(esig_im, W * 0.18, H * 0.085)
+            ex = int(W * ex_pct / 100 - esig.width / 2)
+            ey = int(H * ey_pct / 100 - esig.height / 2)
+            img.paste(esig, (max(0, ex), max(0, ey)), esig)
 
     for segs, width, size, x, y in blocks(row, form, W, H):
         for highlights in (True, False):
@@ -492,7 +518,7 @@ def preview():
     return send_file(out, mimetype="image/png")
 
 
-def _build_zip_bytes(tpl, rows, form, logo_img=None, sig_img=None, fmt="png", progress_cb=None):
+def _build_zip_bytes(tpl, rows, form, logo_img=None, sig_img=None, extra_sigs=None, fmt="png", progress_cb=None):
     W, H = tpl.size
     if logo_img is not None:
         logo_img = _fit_overlay(logo_img, W * 0.18, H * 0.10)
@@ -505,7 +531,7 @@ def _build_zip_bytes(tpl, rows, form, logo_img=None, sig_img=None, fmt="png", pr
             raw_name = row.get("Name") or next(iter(row.values()), "certificate")
             name = re.sub(r"[^\w\- ]", "", str(raw_name)).strip() or "certificate"
             buf = io.BytesIO()
-            img = render(tpl, row, form, logo_img=logo_img, sig_img=sig_img)
+            img = render(tpl, row, form, logo_img=logo_img, sig_img=sig_img, extra_sigs=extra_sigs)
             if fmt == "jpg":
                 img.save(buf, "JPEG", quality=92)
             else:
@@ -523,9 +549,10 @@ def generate():
     rows, tpl = inputs()
     logo_img = _read_optional_image("logo")
     sig_img = _read_optional_image("signature")
+    extra_sigs = _read_extra_signatures()
     fmt = "jpg" if request.form.get("format") == "jpg" else "png"
     form_data = request.form.to_dict()
-    zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, fmt=fmt)
+    zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, extra_sigs=extra_sigs, fmt=fmt)
 
     tfile = request.files.get("template")
     tpl_label = tfile.filename if (tfile and tfile.filename) else BUILTIN_TEMPLATES.get(form_data.get("template_id", "royal_navy"), "Custom")
@@ -550,6 +577,7 @@ def generate_start():
     rows, tpl = inputs()
     logo_img = _read_optional_image("logo")
     sig_img = _read_optional_image("signature")
+    extra_sigs = _read_extra_signatures()
     fmt = "jpg" if request.form.get("format") == "jpg" else "png"
     form_data = request.form.to_dict()
     tfile = request.files.get("template")
@@ -566,7 +594,7 @@ def generate_start():
         try:
             def on_progress(done):
                 JOBS[job_id]["done"] = done
-            zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, fmt=fmt, progress_cb=on_progress)
+            zip_bytes = _build_zip_bytes(tpl, rows, form_data, logo_img=logo_img, sig_img=sig_img, extra_sigs=extra_sigs, fmt=fmt, progress_cb=on_progress)
             JOBS[job_id]["data"] = zip_bytes
             JOBS[job_id]["status"] = "done"
             ADMIN_LOGS.insert(0, {
