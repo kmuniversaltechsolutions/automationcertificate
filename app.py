@@ -232,13 +232,36 @@ def wrap(chars, size, max_w):
 
 def blocks(row, form, W, H):
     ident = [(ch, ("Sans", False, form["color"], None)) for ch in form.get("id", "")]
+    try:
+        part_sizes = json.loads(form.get("part_sizes") or "[]")
+    except Exception:
+        part_sizes = []
+
     for key, chars in (("body", parse_runs(form)), ("id", ident)):
-        size = max(8, int(H * float(form[key + "_size"]) / 100))
+        default_pct = float(form[key + "_size"])
         x = W * float(form[key + "_x"]) / 100
         y = H * float(form[key + "_y"]) / 100
         max_w = W * float(form["width"]) / 100 if key == "body" else W
-        for n, line in enumerate(wrap(fill(chars, row), size, max_w)):
-            yield segments(line), line_width(line, size), size, x, y + n * size * 1.8
+
+        if key == "body" and part_sizes:
+            filled = fill(chars, row)
+            parts = [[]]
+            for ch, st in filled:
+                if ch == "\n":
+                    parts.append([])
+                else:
+                    parts[-1].append((ch, st))
+            cy = y
+            for pidx, pchars in enumerate(parts):
+                pct = float(part_sizes[pidx]) if pidx < len(part_sizes) and part_sizes[pidx] else default_pct
+                size = max(8, int(H * pct / 100))
+                for line in wrap(pchars, size, max_w):
+                    yield segments(line), line_width(line, size), size, x, cy
+                    cy += size * 1.8
+        else:
+            size = max(8, int(H * default_pct / 100))
+            for n, line in enumerate(wrap(fill(chars, row), size, max_w)):
+                yield segments(line), line_width(line, size), size, x, y + n * size * 1.8
 
 
 def _fit_overlay(img_obj, max_w, max_h):

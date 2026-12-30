@@ -480,6 +480,7 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
         <!-- Hidden shared inputs -->
         <input type="hidden" name="template_id" id="templateId" value="royal_navy">
         <input type="hidden" name="runs" id="runsInput">
+        <input type="hidden" name="part_sizes" id="partSizesInput" value="[]">
         <input type="hidden" name="color" id="colorInput" value="#0b2447">
         <input type="hidden" name="signatory_name" id="signatoryHidden">
 
@@ -1376,14 +1377,37 @@ function renderOverlays() {
 function renderBlock(key, filledChars, hlContainer, textContainer, handleEl) {
   hlContainer.replaceChildren();
   textContainer.replaceChildren();
-  const size = Math.max(8, Math.floor(natH * parseFloat(el(key + '_size').value) / 100));
+  const defaultPct = parseFloat(el(key + '_size').value);
   const x = natW * parseFloat(el(key + '_x').value) / 100;
   const y = natH * parseFloat(el(key + '_y').value) / 100;
   const maxW = key === 'body' ? natW * parseFloat(el('width').value) / 100 : natW;
-  const lines = wrapChars(filledChars, size, maxW);
 
-  lines.forEach((line, n) => {
-    const lineY = y + n * size * 1.8;
+  const lineEntries = [];
+  if (key === 'body') {
+    const parts = [[]];
+    for (const item of filledChars) {
+      if (item.ch === '\n') parts.push([]);
+      else parts[parts.length - 1].push(item);
+    }
+    let cy = y;
+    parts.forEach((pchars, pidx) => {
+      const pct = (partSizes[pidx] && partSizes[pidx] > 0) ? partSizes[pidx] : defaultPct;
+      const lsize = Math.max(8, Math.floor(natH * pct / 100));
+      for (const line of wrapChars(pchars, lsize, maxW)) {
+        lineEntries.push({line, size: lsize, lineY: cy});
+        cy += lsize * 1.8;
+      }
+    });
+  } else {
+    const lsize = Math.max(8, Math.floor(natH * defaultPct / 100));
+    wrapChars(filledChars, lsize, maxW).forEach((line, n) => {
+      lineEntries.push({line, size: lsize, lineY: y + n * lsize * 1.8});
+    });
+  }
+
+  const firstSize = lineEntries.length ? lineEntries[0].size : Math.max(8, Math.floor(natH * defaultPct / 100));
+
+  lineEntries.forEach(({line, size, lineY}) => {
     const totalW = lineWidth(line, size);
     const startX = x - totalW / 2;
 
@@ -1445,7 +1469,7 @@ function renderBlock(key, filledChars, hlContainer, textContainer, handleEl) {
 
   const dispW = img.clientWidth;
   const scale = natW ? dispW / natW : 1;
-  const topPx = (y - size * 0.65) * scale - 6;
+  const topPx = (y - firstSize * 0.65) * scale - 6;
   handleEl.style.left = `${(x / natW) * 100}%`;
   handleEl.style.top = `${Math.max(22, topPx)}px`;
 }
@@ -1583,11 +1607,20 @@ $('ta').onclick = () => applyFormat(s => ({...s, c: $('tc').value}));
 $('ha').onclick = () => applyFormat(s => ({...s, h: $('hc').value}));
 $('cl').onclick = () => applyFormat(() => ({}));
 
-// Multi-part sentence breakdown inputs synced with `old` and `styles`
+// Multi-part sentence breakdown inputs synced with `old`, `styles`, and `partSizes`
+let partSizes = [3.4];
+function syncPartSizesInput(count) {
+  const def = parseFloat(el('body_size').value) || 3.4;
+  while (partSizes.length < count) partSizes.push(def);
+  if (partSizes.length > count) partSizes.length = count;
+  $('partSizesInput').value = JSON.stringify(partSizes);
+}
+
 function renderSentenceParts() {
   const container = $('sentenceParts');
   if (!container) return;
   const parts = old.split('\n');
+  syncPartSizesInput(parts.length);
   container.replaceChildren();
   parts.forEach((partText, idx) => {
     const row = document.createElement('div');
@@ -1598,7 +1631,7 @@ function renderSentenceParts() {
     inp.value = partText;
     inp.placeholder = `Sentence part ${idx + 1}...`;
     inp.addEventListener('input', () => {
-      const allInputs = Array.from(container.querySelectorAll('input'));
+      const allInputs = Array.from(container.querySelectorAll('input[type=text]'));
       const newFull = allInputs.map(i => i.value).join('\n');
       let a = 0, z = 0;
       while (a < old.length && a < newFull.length && old[a] === newFull[a]) a++;
@@ -1611,7 +1644,23 @@ function renderSentenceParts() {
       msg.textContent = '';
       sync();
     });
-    row.appendChild(inp);
+
+    const sz = document.createElement('input');
+    sz.type = 'number';
+    sz.className = 'ctrl';
+    sz.min = '1';
+    sz.max = '10';
+    sz.step = '0.1';
+    sz.title = `Size for part ${idx + 1}`;
+    sz.value = String(partSizes[idx] || 3.4);
+    sz.style.cssText = 'width:64px;padding:6px 7px;font-size:12px;flex-shrink:0';
+    sz.addEventListener('input', () => {
+      partSizes[idx] = parseFloat(sz.value) || 3.4;
+      $('partSizesInput').value = JSON.stringify(partSizes);
+      renderPreview();
+    });
+
+    row.append(inp, sz);
     if (parts.length > 1) {
       const rm = document.createElement('button');
       rm.type = 'button';
@@ -1621,6 +1670,7 @@ function renderSentenceParts() {
       rm.style.cssText = 'padding:6px 10px;color:var(--danger)';
       rm.addEventListener('click', () => {
         const nextParts = parts.filter((_, i) => i !== idx);
+        partSizes.splice(idx, 1);
         const newFull = nextParts.join('\n');
         let a = 0, z = 0;
         while (a < old.length && a < newFull.length && old[a] === newFull[a]) a++;
@@ -1642,8 +1692,9 @@ $('addPartBtn').addEventListener('click', () => {
   old = old + '\n';
   styles.push({});
   ed.value = old;
+  partSizes.push(parseFloat(el('body_size').value) || 3.4);
   renderSentenceParts();
-  const inputs = $('sentenceParts').querySelectorAll('input');
+  const inputs = $('sentenceParts').querySelectorAll('input[type=text]');
   if (inputs.length) inputs[inputs.length - 1].focus();
   sync();
 });
