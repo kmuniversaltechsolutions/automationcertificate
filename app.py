@@ -166,7 +166,7 @@ COLUMN_ALIASES = {
 }
 
 
-def fill(chars, row):
+def fill(chars, row, allow_missing=False):
     """Replace {Column}; the value takes the style of the opening brace."""
     text = "".join(ch for ch, _ in chars)
     out, last = [], 0
@@ -174,6 +174,10 @@ def fill(chars, row):
         key = m.group(1)
         resolved = key if key in row else next((a for a in COLUMN_ALIASES.get(key, ()) if a in row), None)
         if resolved is None:
+            if allow_missing:
+                out += chars[last:m.start()]
+                last = m.end()
+                continue
             raise ValueError(f"No column called '{key}' in your data.")
         value = str(row[resolved]).strip()
         value = value.upper() if m.group(2) else value
@@ -260,7 +264,7 @@ def blocks(row, form, W, H):
                     cy += size * 1.8
         else:
             size = max(8, int(H * default_pct / 100))
-            for n, line in enumerate(wrap(fill(chars, row), size, max_w)):
+            for n, line in enumerate(wrap(fill(chars, row, allow_missing=(key == "id")), size, max_w)):
                 yield segments(line), line_width(line, size), size, x, y + n * size * 1.8
 
 
