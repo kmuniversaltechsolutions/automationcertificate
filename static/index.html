@@ -344,6 +344,11 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 .stat-card{background:var(--card-soft);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
 .stat-card .stat-label{font-size:12px;color:var(--muted);font-weight:600}
 .stat-card .stat-val{font-size:24px;font-weight:800;margin-top:4px;color:var(--primary)}
+#view-admin{padding-bottom:64px}
+#view-admin .card{padding:26px 28px;margin-bottom:26px}
+#view-admin .settings-grid{gap:24px}
+#view-admin .mini-label{margin-top:14px}
+#view-admin .history-list{max-height:460px;overflow-y:auto;padding-right:6px}
 .help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .help-item{padding:16px;background:var(--card-soft);border:1px solid var(--border);border-radius:14px}
 .help-item h3{margin:0 0 6px;font-size:14.5px;color:var(--primary)}
@@ -863,14 +868,36 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
           </div>
           <div class="settings-grid">
             <div>
-              <label class="mini-label">App Title (Home Header)</label>
-              <input class="ctrl" type="text" id="cmsHomeTitle">
-              <label class="mini-label" style="margin-top:10px">App Subtitle (Home Header)</label>
-              <input class="ctrl" type="text" id="cmsHomeSub">
+              <label class="mini-label">Brand Title (Sidebar)</label>
+              <input class="ctrl" type="text" id="cmsBrandTitle">
+              <label class="mini-label" style="margin-top:10px">Brand Subtitle (Sidebar)</label>
+              <input class="ctrl" type="text" id="cmsBrandSub">
               <label class="mini-label" style="margin-top:10px">Sidebar Footer Text</label>
               <input class="ctrl" type="text" id="cmsSidebarFoot">
+              <label class="mini-label" style="margin-top:10px">Home Page Title</label>
+              <input class="ctrl" type="text" id="cmsHomeTitle">
+              <label class="mini-label" style="margin-top:10px">Home Page Subtitle</label>
+              <input class="ctrl" type="text" id="cmsHomeSub">
+              <label class="mini-label" style="margin-top:10px">Generate Button Label</label>
+              <input class="ctrl" type="text" id="cmsGenBtn">
               <label class="mini-label" style="margin-top:10px">Default Certificate Sentence</label>
               <textarea class="ctrl" id="cmsDefaultSentence" rows="3"></textarea>
+              <label class="mini-label" style="margin-top:10px">Default ID Pattern</label>
+              <input class="ctrl" type="text" id="cmsIdPattern">
+            </div>
+            <div>
+              <label class="mini-label">Default Name</label>
+              <input class="ctrl" type="text" id="cmsDefName">
+              <label class="mini-label" style="margin-top:10px">Default Domain</label>
+              <input class="ctrl" type="text" id="cmsDefDomain">
+              <label class="mini-label" style="margin-top:10px">Default Company Name</label>
+              <input class="ctrl" type="text" id="cmsDefCompany">
+              <label class="mini-label" style="margin-top:10px">Default Completion Date</label>
+              <input class="ctrl" type="text" id="cmsDefDate">
+              <label class="mini-label" style="margin-top:10px">Default Certificate ID</label>
+              <input class="ctrl" type="text" id="cmsDefId">
+              <label class="mini-label" style="margin-top:10px">Default Signatory Name</label>
+              <input class="ctrl" type="text" id="cmsDefSig">
             </div>
             <div>
               <label class="mini-label">About Page Heading</label>
@@ -881,6 +908,14 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
               <input class="ctrl" type="text" id="cmsAboutSummary">
               <label class="mini-label" style="margin-top:10px">LinkedIn URL</label>
               <input class="ctrl" type="text" id="cmsLinkedIn">
+              <label class="mini-label" style="margin-top:10px">About Card 1 (Who We Are)</label>
+              <textarea class="ctrl" id="cmsAbout1" rows="2"></textarea>
+              <label class="mini-label" style="margin-top:10px">About Card 2 (Industry-Ready Learning)</label>
+              <textarea class="ctrl" id="cmsAbout2" rows="2"></textarea>
+              <label class="mini-label" style="margin-top:10px">About Card 3 (Core Domains)</label>
+              <textarea class="ctrl" id="cmsAbout3" rows="2"></textarea>
+              <label class="mini-label" style="margin-top:10px">About Card 4 (Community &amp; Impact)</label>
+              <textarea class="ctrl" id="cmsAbout4" rows="2"></textarea>
             </div>
           </div>
         </section>
@@ -1998,14 +2033,28 @@ const STORAGE_CMS = 'certgen_cms_v1';
 let adminAuthed = false;
 
 const DEFAULT_CMS = {
+  brandTitle: 'Certificate Generator',
+  brandSub: 'KM UniTech',
   homeTitle: 'Certificate Generator',
   homeSub: 'Fill in the details and generate your certificate',
   sidebarFoot: 'Export print-ready PNG, JPG & editable PowerPoint (.pptx) files locally.',
+  genBtn: 'Generate Certificate',
   defaultSentence: DEFAULT_SENTENCE,
+  idPattern: '{Certificate ID}',
+  defName: DEFAULT_FIELDS['Name'],
+  defDomain: DEFAULT_FIELDS['Domain'],
+  defCompany: DEFAULT_FIELDS['Company Name'],
+  defDate: DEFAULT_FIELDS['Completion Date'],
+  defId: DEFAULT_FIELDS['Certificate ID'],
+  defSig: DEFAULT_FIELDS['Signatory Name'],
   aboutTitle: 'About KM UniTech',
   aboutTagline: 'KM Universal Tech Solutions • All Domains, One Destination',
   aboutSummary: 'Where learning meets innovation and innovation creates impact.',
   linkedIn: 'https://www.linkedin.com/company/km-unitech/posts/',
+  about1: 'KM UniTech is a hybrid product- and service-based technology startup dedicated to empowering students, professionals, institutions, and businesses through technology and innovation.',
+  about2: 'We bridge the gap between academic learning and industry requirements through practical training, technical workshops, webinars, and internship programs.',
+  about3: 'Our expertise spans Artificial Intelligence, UI/UX Design, Blockchain, SQL, and emerging technologies—providing hands-on learning, skill-development resources, digital solutions, and creative services.',
+  about4: 'Through our initiatives and student communities, we foster networking, collaboration, and career growth—while supporting NGOs and contributing to food distribution for underprivileged communities.',
 };
 
 function getCms() {
@@ -2016,8 +2065,13 @@ function getCms() {
 function applyCmsToUI() {
   const c = getCms();
   PAGE_META.home = [c.homeTitle, c.homeSub];
+  const bt = document.querySelector('.brand-title');
+  const bs = document.querySelector('.brand-sub');
+  if (bt) bt.textContent = c.brandTitle;
+  if (bs) bs.textContent = c.brandSub;
   const foot = document.querySelector('.sidebar-foot');
   if (foot) foot.textContent = c.sidebarFoot;
+  if ($('genBtnLabel') && !$('genBtn').disabled) $('genBtnLabel').textContent = c.genBtn;
   const aboutCard = document.querySelector('#view-about .card');
   if (aboutCard) {
     const h2 = aboutCard.querySelector('h2');
@@ -2027,16 +2081,35 @@ function applyCmsToUI() {
     if (ps[0]) ps[0].textContent = c.aboutTagline;
     if (ps[1]) ps[1].textContent = c.aboutSummary;
     if (lnk) lnk.href = c.linkedIn;
+    const cardPs = aboutCard.querySelectorAll('.help-item p');
+    if (cardPs[0]) cardPs[0].textContent = c.about1;
+    if (cardPs[1]) cardPs[1].textContent = c.about2;
+    if (cardPs[2]) cardPs[2].textContent = c.about3;
+    if (cardPs[3]) cardPs[3].textContent = c.about4;
   }
   if ($('cmsHomeTitle')) {
+    $('cmsBrandTitle').value = c.brandTitle;
+    $('cmsBrandSub').value = c.brandSub;
     $('cmsHomeTitle').value = c.homeTitle;
     $('cmsHomeSub').value = c.homeSub;
     $('cmsSidebarFoot').value = c.sidebarFoot;
+    $('cmsGenBtn').value = c.genBtn;
     $('cmsDefaultSentence').value = c.defaultSentence;
+    $('cmsIdPattern').value = c.idPattern;
+    $('cmsDefName').value = c.defName;
+    $('cmsDefDomain').value = c.defDomain;
+    $('cmsDefCompany').value = c.defCompany;
+    $('cmsDefDate').value = c.defDate;
+    $('cmsDefId').value = c.defId;
+    $('cmsDefSig').value = c.defSig;
     $('cmsAboutTitle').value = c.aboutTitle;
     $('cmsAboutTagline').value = c.aboutTagline;
     $('cmsAboutSummary').value = c.aboutSummary;
     $('cmsLinkedIn').value = c.linkedIn;
+    $('cmsAbout1').value = c.about1;
+    $('cmsAbout2').value = c.about2;
+    $('cmsAbout3').value = c.about3;
+    $('cmsAbout4').value = c.about4;
   }
 }
 
@@ -2099,17 +2172,39 @@ $('admLogoutBtn').addEventListener('click', () => {
 
 $('saveCmsBtn').addEventListener('click', () => {
   const next = {
+    brandTitle: $('cmsBrandTitle').value.trim() || DEFAULT_CMS.brandTitle,
+    brandSub: $('cmsBrandSub').value.trim() || DEFAULT_CMS.brandSub,
     homeTitle: $('cmsHomeTitle').value.trim() || DEFAULT_CMS.homeTitle,
     homeSub: $('cmsHomeSub').value.trim() || DEFAULT_CMS.homeSub,
     sidebarFoot: $('cmsSidebarFoot').value.trim() || DEFAULT_CMS.sidebarFoot,
+    genBtn: $('cmsGenBtn').value.trim() || DEFAULT_CMS.genBtn,
     defaultSentence: $('cmsDefaultSentence').value.trim() || DEFAULT_CMS.defaultSentence,
+    idPattern: $('cmsIdPattern').value.trim() || DEFAULT_CMS.idPattern,
+    defName: $('cmsDefName').value,
+    defDomain: $('cmsDefDomain').value,
+    defCompany: $('cmsDefCompany').value,
+    defDate: $('cmsDefDate').value,
+    defId: $('cmsDefId').value,
+    defSig: $('cmsDefSig').value,
     aboutTitle: $('cmsAboutTitle').value.trim() || DEFAULT_CMS.aboutTitle,
     aboutTagline: $('cmsAboutTagline').value.trim() || DEFAULT_CMS.aboutTagline,
     aboutSummary: $('cmsAboutSummary').value.trim() || DEFAULT_CMS.aboutSummary,
     linkedIn: $('cmsLinkedIn').value.trim() || DEFAULT_CMS.linkedIn,
+    about1: $('cmsAbout1').value.trim() || DEFAULT_CMS.about1,
+    about2: $('cmsAbout2').value.trim() || DEFAULT_CMS.about2,
+    about3: $('cmsAbout3').value.trim() || DEFAULT_CMS.about3,
+    about4: $('cmsAbout4').value.trim() || DEFAULT_CMS.about4,
   };
   localStorage.setItem(STORAGE_CMS, JSON.stringify(next));
   loadSentence(next.defaultSentence);
+  $('idPattern').value = next.idPattern;
+  FIELD_INPUTS['Name'].value = next.defName;
+  FIELD_INPUTS['Domain'].value = next.defDomain;
+  FIELD_INPUTS['Company Name'].value = next.defCompany;
+  FIELD_INPUTS['Completion Date'].value = next.defDate;
+  FIELD_INPUTS['Certificate ID'].value = next.defId;
+  FIELD_INPUTS['Signatory Name'].value = next.defSig;
+  $('signatoryHidden').value = next.defSig;
   sync();
   applyCmsToUI();
   showToast('CMS changes saved across all screens');
