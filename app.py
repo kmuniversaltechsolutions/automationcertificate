@@ -198,25 +198,36 @@ def line_width(chars, size):
 
 
 def wrap(chars, size, max_w):
-    words, lines, line = [[]], [], []
-    spaces = []
+    lines = []
+    # Split on explicit newlines first so multi-part sentences break cleanly
+    segments_by_nl = [[]]
     for ch, st in chars:
-        if ch.isspace():
-            if words[-1]:
-                words.append([])
-                spaces.append((" ", st))
+        if ch == "\n":
+            segments_by_nl.append([])
         else:
-            words[-1].append((ch, st))
-    for i, word in enumerate(words):
-        if not word:
-            continue
-        joined = line + [spaces[i - 1]] + word if line else word
-        if line and line_width(joined, size) > max_w:
+            segments_by_nl[-1].append((ch, st))
+
+    for seg_chars in segments_by_nl:
+        words, line, spaces = [[]], [], []
+        for ch, st in seg_chars:
+            if ch.isspace():
+                if words[-1]:
+                    words.append([])
+                    spaces.append((" ", st))
+            else:
+                words[-1].append((ch, st))
+        for i, word in enumerate(words):
+            if not word:
+                continue
+            joined = line + [spaces[i - 1]] + word if line else word
+            if line and line_width(joined, size) > max_w:
+                lines.append(line)
+                line = word
+            else:
+                line = joined
+        if line:
             lines.append(line)
-            line = word
-        else:
-            line = joined
-    return lines + [line] if line else lines
+    return lines
 
 
 def blocks(row, form, W, H):

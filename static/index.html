@@ -580,15 +580,19 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 
           <div class="subhead">
             <span>Certificate Sentence</span>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)">
-              <span>Size</span>
-              <input class="ctrl" type="number" id="bodySizeQuick" min="1" max="8" step="0.1" value="3.4" style="width:68px;padding:4px 7px;font-size:12px">
-            </label>
+            <span style="display:inline-flex;align-items:center;gap:8px">
+              <button type="button" class="btn-outline" id="addPartBtn" style="padding:3px 9px;font-size:11.5px">+ Add Part</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted)">
+                <span>Size</span>
+                <input class="ctrl" type="number" id="bodySizeQuick" min="1" max="8" step="0.1" value="3.4" style="width:64px;padding:4px 7px;font-size:12px">
+              </label>
+            </span>
           </div>
-          <div class="textarea-wrap">
+          <div id="sentenceParts" style="display:flex;flex-direction:column;gap:7px;margin-bottom:6px"></div>
+          <div class="textarea-wrap" style="display:none">
             <textarea id="ed" rows="4"></textarea>
-            <div id="view"></div>
           </div>
+          <div id="view"></div>
 
           <div class="esig-drop" id="esigDrop" tabindex="0" title="Click, drag & drop, or paste (Ctrl+V) multiple e-signatures">
             <strong>+ Add E-Signatures</strong> (drag &amp; drop, click, or paste 2+ signatures)
@@ -1240,32 +1244,39 @@ function lineWidth(chars, size) {
   return total;
 }
 function wrapChars(chars, size, maxW) {
-  const words = [[]];
-  const spaces = [];
-  for (const item of chars) {
-    if (/\s/.test(item.ch)) {
-      if (words[words.length - 1].length) {
-        words.push([]);
-        spaces.push({ch: ' ', st: item.st, srcStart: item.srcStart, srcEnd: item.srcEnd, isPlaceholder: item.isPlaceholder});
-      }
-    } else {
-      words[words.length - 1].push(item);
-    }
-  }
   const lines = [];
-  let line = [];
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    if (!word.length) continue;
-    const joined = line.length ? line.concat([spaces[i - 1]], word) : word;
-    if (line.length && lineWidth(joined, size) > maxW) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = joined;
-    }
+  const segsByNl = [[]];
+  for (const item of chars) {
+    if (item.ch === '\n') segsByNl.push([]);
+    else segsByNl[segsByNl.length - 1].push(item);
   }
-  if (line.length) lines.push(line);
+  for (const segChars of segsByNl) {
+    const words = [[]];
+    const spaces = [];
+    for (const item of segChars) {
+      if (/\s/.test(item.ch)) {
+        if (words[words.length - 1].length) {
+          words.push([]);
+          spaces.push({ch: ' ', st: item.st, srcStart: item.srcStart, srcEnd: item.srcEnd, isPlaceholder: item.isPlaceholder});
+        }
+      } else {
+        words[words.length - 1].push(item);
+      }
+    }
+    let line = [];
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (!word.length) continue;
+      const joined = line.length ? line.concat([spaces[i - 1]], word) : word;
+      if (line.length && lineWidth(joined, size) > maxW) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = joined;
+      }
+    }
+    if (line.length) lines.push(line);
+  }
   return lines;
 }
 
@@ -1571,6 +1582,71 @@ $('bb').onclick = () => {
 $('ta').onclick = () => applyFormat(s => ({...s, c: $('tc').value}));
 $('ha').onclick = () => applyFormat(s => ({...s, h: $('hc').value}));
 $('cl').onclick = () => applyFormat(() => ({}));
+
+// Multi-part sentence breakdown inputs synced with `old` and `styles`
+function renderSentenceParts() {
+  const container = $('sentenceParts');
+  if (!container) return;
+  const parts = old.split('\n');
+  container.replaceChildren();
+  parts.forEach((partText, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:6px;align-items:center';
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'ctrl';
+    inp.value = partText;
+    inp.placeholder = `Sentence part ${idx + 1}...`;
+    inp.addEventListener('input', () => {
+      const allInputs = Array.from(container.querySelectorAll('input'));
+      const newFull = allInputs.map(i => i.value).join('\n');
+      let a = 0, z = 0;
+      while (a < old.length && a < newFull.length && old[a] === newFull[a]) a++;
+      while (z < old.length - a && z < newFull.length - a && old[old.length - 1 - z] === newFull[newFull.length - 1 - z]) z++;
+      const base = styles[a - 1] || styles[a] || {};
+      styles.splice(a, old.length - a - z, ...Array.from({length: newFull.length - a - z}, () => ({...base})));
+      old = newFull;
+      ed.value = old;
+      lastSel = null;
+      msg.textContent = '';
+      sync();
+    });
+    row.appendChild(inp);
+    if (parts.length > 1) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn-outline';
+      rm.textContent = '×';
+      rm.title = 'Remove part';
+      rm.style.cssText = 'padding:6px 10px;color:var(--danger)';
+      rm.addEventListener('click', () => {
+        const nextParts = parts.filter((_, i) => i !== idx);
+        const newFull = nextParts.join('\n');
+        let a = 0, z = 0;
+        while (a < old.length && a < newFull.length && old[a] === newFull[a]) a++;
+        while (z < old.length - a && z < newFull.length - a && old[old.length - 1 - z] === newFull[newFull.length - 1 - z]) z++;
+        const base = styles[a - 1] || styles[a] || {};
+        styles.splice(a, old.length - a - z, ...Array.from({length: newFull.length - a - z}, () => ({...base})));
+        old = newFull;
+        ed.value = old;
+        renderSentenceParts();
+        sync();
+      });
+      row.appendChild(rm);
+    }
+    container.appendChild(row);
+  });
+}
+
+$('addPartBtn').addEventListener('click', () => {
+  old = old + '\n';
+  styles.push({});
+  ed.value = old;
+  renderSentenceParts();
+  const inputs = $('sentenceParts').querySelectorAll('input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+  sync();
+});
 
 ed.addEventListener('input', () => {
   const v = ed.value;
@@ -2456,6 +2532,7 @@ buildTemplateUI();
 loadPrefs();
 applyCmsToUI();
 renderHistory();
+renderSentenceParts();
 sync();
 selectBuiltinTemplate('royal_navy');
 preloadFonts();
