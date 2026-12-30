@@ -810,32 +810,98 @@ details.more-opts summary{font-size:12.5px;font-weight:600;color:var(--muted);cu
 
     <!-- ADMIN VIEW -->
     <div id="view-admin" class="view">
-      <section class="card">
-        <div class="card-head">
+      <!-- Admin Login Gate -->
+      <section class="card" id="adminLoginCard" style="max-width:420px;margin:24px auto;padding:28px">
+        <div class="card-head" style="margin-bottom:14px">
           <div class="card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.8 1.8 3.2-3.6"/></svg>
-            <span>Admin Panel</span>
-          </div>
-          <div style="display:flex;gap:8px">
-            <button type="button" class="btn-outline" id="refreshAdminBtn">Refresh</button>
-            <button type="button" class="btn-danger-soft" id="clearAdminLogsBtn">Clear Server Logs</button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Admin Login</span>
           </div>
         </div>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Total Exports</div><div class="stat-val" id="admExports">0</div></div>
-          <div class="stat-card"><div class="stat-label">Certificates Issued</div><div class="stat-val" id="admCerts">0</div></div>
-          <div class="stat-card"><div class="stat-label">Built-in Templates</div><div class="stat-val" id="admTpls">4</div></div>
-          <div class="stat-card"><div class="stat-label">Available Fonts</div><div class="stat-val" id="admFonts">5</div></div>
-        </div>
-        <div class="subhead"><span>Recent Server Generations</span></div>
-        <div class="history-list" id="adminLogList"></div>
+        <p class="micro-note" style="margin:0 0 14px">Sign in with your administrator credentials to access the CMS editor and generation history.</p>
+        <p id="adminLoginErr" style="color:var(--danger);font-size:13px;font-weight:600;margin:0 0 10px;display:none"></p>
+        <label class="mini-label">Username</label>
+        <input class="ctrl" type="text" id="admUser" placeholder="admin@kmunitech" autocomplete="username">
+        <label class="mini-label" style="margin-top:12px">Password</label>
+        <input class="ctrl" type="password" id="admPass" placeholder="••••••••" autocomplete="current-password">
+        <button type="button" class="btn-primary" id="admLoginBtn">Sign In to Admin Panel</button>
       </section>
+
+      <!-- Unlocked Admin Panel -->
+      <div id="adminPanelContent" style="display:none">
+        <section class="card" style="margin-bottom:20px">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9.5 12.5l1.8 1.8 3.2-3.6"/></svg>
+              <span>Admin Panel &amp; CMS</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-outline" id="refreshAdminBtn">Refresh</button>
+              <button type="button" class="btn-danger-soft" id="clearAdminLogsBtn">Clear Server Logs</button>
+              <button type="button" class="btn-outline" id="admLogoutBtn">Logout</button>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">Total Exports</div><div class="stat-val" id="admExports">0</div></div>
+            <div class="stat-card"><div class="stat-label">Certificates Issued</div><div class="stat-val" id="admCerts">0</div></div>
+            <div class="stat-card"><div class="stat-label">Built-in Templates</div><div class="stat-val" id="admTpls">4</div></div>
+            <div class="stat-card"><div class="stat-label">Available Fonts</div><div class="stat-val" id="admFonts">5</div></div>
+          </div>
+        </section>
+
+        <!-- CMS Editor for All Screens -->
+        <section class="card" style="margin-bottom:20px">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>CMS — Edit All Screens</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-primary" id="saveCmsBtn" style="width:auto;margin:0;padding:8px 16px;font-size:13px">Save CMS Changes</button>
+              <button type="button" class="btn-outline" id="resetCmsBtn">Reset CMS</button>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div>
+              <label class="mini-label">App Title (Home Header)</label>
+              <input class="ctrl" type="text" id="cmsHomeTitle">
+              <label class="mini-label" style="margin-top:10px">App Subtitle (Home Header)</label>
+              <input class="ctrl" type="text" id="cmsHomeSub">
+              <label class="mini-label" style="margin-top:10px">Sidebar Footer Text</label>
+              <input class="ctrl" type="text" id="cmsSidebarFoot">
+              <label class="mini-label" style="margin-top:10px">Default Certificate Sentence</label>
+              <textarea class="ctrl" id="cmsDefaultSentence" rows="3"></textarea>
+            </div>
+            <div>
+              <label class="mini-label">About Page Heading</label>
+              <input class="ctrl" type="text" id="cmsAboutTitle">
+              <label class="mini-label" style="margin-top:10px">About Tagline</label>
+              <input class="ctrl" type="text" id="cmsAboutTagline">
+              <label class="mini-label" style="margin-top:10px">About Summary</label>
+              <input class="ctrl" type="text" id="cmsAboutSummary">
+              <label class="mini-label" style="margin-top:10px">LinkedIn URL</label>
+              <input class="ctrl" type="text" id="cmsLinkedIn">
+            </div>
+          </div>
+        </section>
+
+        <!-- Who & All Generated Certificate History -->
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+              <span>Certificate Generation History (Who &amp; All Generated)</span>
+            </div>
+          </div>
+          <div class="history-list" id="adminLogList"></div>
+        </section>
+      </div>
     </div>
   </main>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const f = $('f');
@@ -1703,16 +1769,18 @@ async function generateAndDownload() {
       if (isCsv) {
         const csvText = await dataFile.text();
         const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length > 51) {
+        if (lines.length > 16) {
           const header = lines[0];
           const rows = lines.slice(1);
           batches = [];
-          for (let i = 0; i < rows.length; i += 50) {
-            const chunk = [header, ...rows.slice(i, i + 50)].join('\n');
+          for (let i = 0; i < rows.length; i += 15) {
+            const chunk = [header, ...rows.slice(i, i + 15)].join('\n');
             batches.push(new File([chunk], dataFile.name, {type: 'text/csv'}));
           }
         }
       }
+      const mergedZip = typeof JSZip !== 'undefined' && batches.length > 1 ? new JSZip() : null;
+      let imgCounter = 0;
       for (let b = 0; b < batches.length; b++) {
         $('genBtnLabel').textContent = batches.length > 1
           ? `Generating batch ${b + 1} / ${batches.length}...`
@@ -1730,10 +1798,35 @@ async function generateAndDownload() {
           throw new Error(errText);
         }
         const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
+        if (mergedZip) {
+          const partZip = await JSZip.loadAsync(blob);
+          for (const [path, fileObj] of Object.entries(partZip.files)) {
+            if (fileObj.dir) continue;
+            if (path.startsWith('images/')) {
+              imgCounter++;
+              const base = path.replace(/^images\/\d+_/, '');
+              const padded = String(imgCounter).padStart(3, '0');
+              mergedZip.file(`images/${padded}_${base}`, await fileObj.async('uint8array'));
+            } else if (b === 0) {
+              mergedZip.file(path, await fileObj.async('uint8array'));
+            }
+          }
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'certificates.zip';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+      }
+      if (mergedZip) {
+        $('genBtnLabel').textContent = 'Packaging single ZIP...';
+        const finalBlob = await mergedZip.generateAsync({type: 'blob'});
+        const url = URL.createObjectURL(finalBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = batches.length > 1 ? `certificates_part${b + 1}.zip` : 'certificates.zip';
+        a.download = 'certificates.zip';
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
@@ -1900,49 +1993,196 @@ $('clearAllDataBtn').addEventListener('click', () => {
   showToast('All local data reset');
 });
 
-// Admin Panel
-async function loadAdminStats() {
+// Admin Panel (Login + CMS + Who & All Generated History)
+const STORAGE_CMS = 'certgen_cms_v1';
+let adminAuthed = false;
+
+const DEFAULT_CMS = {
+  homeTitle: 'Certificate Generator',
+  homeSub: 'Fill in the details and generate your certificate',
+  sidebarFoot: 'Export print-ready PNG, JPG & editable PowerPoint (.pptx) files locally.',
+  defaultSentence: DEFAULT_SENTENCE,
+  aboutTitle: 'About KM UniTech',
+  aboutTagline: 'KM Universal Tech Solutions • All Domains, One Destination',
+  aboutSummary: 'Where learning meets innovation and innovation creates impact.',
+  linkedIn: 'https://www.linkedin.com/company/km-unitech/posts/',
+};
+
+function getCms() {
+  try { return {...DEFAULT_CMS, ...JSON.parse(localStorage.getItem(STORAGE_CMS) || '{}')}; }
+  catch { return {...DEFAULT_CMS}; }
+}
+
+function applyCmsToUI() {
+  const c = getCms();
+  PAGE_META.home = [c.homeTitle, c.homeSub];
+  const foot = document.querySelector('.sidebar-foot');
+  if (foot) foot.textContent = c.sidebarFoot;
+  const aboutCard = document.querySelector('#view-about .card');
+  if (aboutCard) {
+    const h2 = aboutCard.querySelector('h2');
+    const ps = aboutCard.querySelectorAll('p');
+    const lnk = aboutCard.querySelector('a');
+    if (h2) h2.textContent = c.aboutTitle;
+    if (ps[0]) ps[0].textContent = c.aboutTagline;
+    if (ps[1]) ps[1].textContent = c.aboutSummary;
+    if (lnk) lnk.href = c.linkedIn;
+  }
+  if ($('cmsHomeTitle')) {
+    $('cmsHomeTitle').value = c.homeTitle;
+    $('cmsHomeSub').value = c.homeSub;
+    $('cmsSidebarFoot').value = c.sidebarFoot;
+    $('cmsDefaultSentence').value = c.defaultSentence;
+    $('cmsAboutTitle').value = c.aboutTitle;
+    $('cmsAboutTagline').value = c.aboutTagline;
+    $('cmsAboutSummary').value = c.aboutSummary;
+    $('cmsLinkedIn').value = c.linkedIn;
+  }
+}
+
+function updateAdminGate() {
+  $('adminLoginCard').style.display = adminAuthed ? 'none' : 'block';
+  $('adminPanelContent').style.display = adminAuthed ? 'block' : 'none';
+  if (adminAuthed) {
+    applyCmsToUI();
+    loadAdminStats();
+  }
+}
+
+async function doAdminLogin() {
+  const u = $('admUser').value.trim();
+  const p = $('admPass').value;
+  const errEl = $('adminLoginErr');
+  errEl.style.display = 'none';
   try {
-    const res = await fetch('/admin/stats');
-    if (!res.ok) return;
-    const data = await res.json();
-    $('admExports').textContent = String(data.total_exports || 0);
-    $('admCerts').textContent = String(data.total_certificates || 0);
-    $('admTpls').textContent = String((data.templates || []).length);
-    $('admFonts').textContent = String((data.fonts || []).length);
-    const list = $('adminLogList');
-    list.replaceChildren();
-    if (!data.logs || !data.logs.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-state';
-      empty.textContent = 'No server-side exports recorded in this session yet.';
-      list.appendChild(empty);
+    const res = await fetch('/admin/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username: u, password: p}),
+    });
+    if (res.ok) {
+      adminAuthed = true;
+      updateAdminGate();
+      showToast('Signed in to Admin Panel');
       return;
     }
-    for (const item of data.logs) {
-      const row = document.createElement('div');
-      row.className = 'history-item';
-      const meta = document.createElement('div');
-      meta.className = 'history-meta';
-      const title = document.createElement('strong');
-      title.textContent = `${item.count} certificate${item.count === 1 ? '' : 's'} — ${item.template}`;
-      const sub = document.createElement('span');
-      const tag = document.createElement('span');
-      tag.className = 'history-tag';
-      tag.textContent = item.format;
-      sub.append(tag, document.createTextNode(`${item.source} • ${item.time}`));
-      meta.append(title, sub);
-      row.appendChild(meta);
-      list.appendChild(row);
+    if (res.status === 404 || res.status === 400) {
+      if (u === 'admin@kmunitech' && p === 'Admin@100625') {
+        adminAuthed = true;
+        updateAdminGate();
+        showToast('Signed in to Admin Panel');
+        return;
+      }
+    }
+    errEl.textContent = 'Invalid username or password.';
+    errEl.style.display = 'block';
+  } catch {
+    if (u === 'admin@kmunitech' && p === 'Admin@100625') {
+      adminAuthed = true;
+      updateAdminGate();
+      showToast('Signed in to Admin Panel');
+    } else {
+      errEl.textContent = 'Invalid username or password.';
+      errEl.style.display = 'block';
+    }
+  }
+}
+
+$('admLoginBtn').addEventListener('click', doAdminLogin);
+$('admPass').addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
+$('admLogoutBtn').addEventListener('click', () => {
+  adminAuthed = false;
+  $('admPass').value = '';
+  updateAdminGate();
+  showToast('Logged out of Admin Panel');
+});
+
+$('saveCmsBtn').addEventListener('click', () => {
+  const next = {
+    homeTitle: $('cmsHomeTitle').value.trim() || DEFAULT_CMS.homeTitle,
+    homeSub: $('cmsHomeSub').value.trim() || DEFAULT_CMS.homeSub,
+    sidebarFoot: $('cmsSidebarFoot').value.trim() || DEFAULT_CMS.sidebarFoot,
+    defaultSentence: $('cmsDefaultSentence').value.trim() || DEFAULT_CMS.defaultSentence,
+    aboutTitle: $('cmsAboutTitle').value.trim() || DEFAULT_CMS.aboutTitle,
+    aboutTagline: $('cmsAboutTagline').value.trim() || DEFAULT_CMS.aboutTagline,
+    aboutSummary: $('cmsAboutSummary').value.trim() || DEFAULT_CMS.aboutSummary,
+    linkedIn: $('cmsLinkedIn').value.trim() || DEFAULT_CMS.linkedIn,
+  };
+  localStorage.setItem(STORAGE_CMS, JSON.stringify(next));
+  loadSentence(next.defaultSentence);
+  sync();
+  applyCmsToUI();
+  showToast('CMS changes saved across all screens');
+});
+
+$('resetCmsBtn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_CMS);
+  loadSentence(DEFAULT_CMS.defaultSentence);
+  sync();
+  applyCmsToUI();
+  showToast('CMS reset to defaults');
+});
+
+async function loadAdminStats() {
+  let serverLogs = [];
+  try {
+    const res = await fetch('/admin/stats');
+    if (res.ok) {
+      const data = await res.json();
+      $('admExports').textContent = String(data.total_exports || 0);
+      $('admCerts').textContent = String(data.total_certificates || 0);
+      $('admTpls').textContent = String((data.templates || []).length);
+      $('admFonts').textContent = String((data.fonts || []).length);
+      serverLogs = data.logs || [];
     }
   } catch {}
+
+  const localLogs = getHistory().map(h => ({
+    who: h.recipient || 'Certificate',
+    count: 1,
+    template: h.template || 'Template',
+    format: h.format || 'PNG + PPTX',
+    source: h.source || 'Browser',
+    time: h.time || '',
+  }));
+  const combined = serverLogs.length ? serverLogs : localLogs;
+  if (!serverLogs.length && localLogs.length) {
+    $('admExports').textContent = String(localLogs.length);
+    $('admCerts').textContent = String(localLogs.length);
+  }
+
+  const list = $('adminLogList');
+  list.replaceChildren();
+  if (!combined.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'No certificate generations recorded yet.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const item of combined) {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    const title = document.createElement('strong');
+    title.textContent = `${item.who || 'Certificate'} (${item.count} certificate${item.count === 1 ? '' : 's'}) — ${item.template}`;
+    const sub = document.createElement('span');
+    const tag = document.createElement('span');
+    tag.className = 'history-tag';
+    tag.textContent = item.format;
+    sub.append(tag, document.createTextNode(`${item.source} • ${item.time}`));
+    meta.append(title, sub);
+    row.appendChild(meta);
+    list.appendChild(row);
+  }
 }
 $('refreshAdminBtn').addEventListener('click', () => {
   loadAdminStats();
   showToast('Admin stats refreshed');
 });
 $('clearAdminLogsBtn').addEventListener('click', async () => {
-  await fetch('/admin/clear-logs', {method: 'POST'});
+  try { await fetch('/admin/clear-logs', {method: 'POST'}); } catch {}
   loadAdminStats();
   showToast('Server logs cleared');
 });
@@ -1964,7 +2204,7 @@ function switchView(name) {
   $('pageTitle').textContent = title;
   $('pageSub').textContent = sub;
   if (name === 'home') renderPreview();
-  if (name === 'admin') loadAdminStats();
+  if (name === 'admin') updateAdminGate();
 }
 document.querySelectorAll('.nav-btn').forEach(b => {
   b.addEventListener('click', () => switchView(b.dataset.view));
@@ -1989,6 +2229,7 @@ async function preloadFonts() {
 // Init
 buildTemplateUI();
 loadPrefs();
+applyCmsToUI();
 renderHistory();
 sync();
 selectBuiltinTemplate('royal_navy');

@@ -29,6 +29,8 @@ BUILTIN_TEMPLATES = {
 
 ADMIN_LOGS = []
 JOBS = {}
+ADMIN_USER = "admin@kmunitech"
+ADMIN_PASS = "Admin@100625"
 
 
 @lru_cache(maxsize=64)
@@ -528,8 +530,11 @@ def generate():
     tfile = request.files.get("template")
     tpl_label = tfile.filename if (tfile and tfile.filename) else BUILTIN_TEMPLATES.get(form_data.get("template_id", "royal_navy"), "Custom")
     dfile = request.files.get("data")
+    first_name = str(rows[0].get("Name") or next(iter(rows[0].values()), "Certificate")).strip()
+    who = f"{first_name} (+{len(rows) - 1} more)" if len(rows) > 1 else first_name
     ADMIN_LOGS.insert(0, {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "who": who,
         "count": len(rows),
         "template": tpl_label,
         "format": fmt.upper() + " + PPTX",
@@ -552,6 +557,8 @@ def generate_start():
     dfile = request.files.get("data")
     source_name = dfile.filename if (dfile and dfile.filename) else "Manual entry"
 
+    first_name = str(rows[0].get("Name") or next(iter(rows[0].values()), "Certificate")).strip()
+    who = f"{first_name} (+{len(rows) - 1} more)" if len(rows) > 1 else first_name
     job_id = uuid.uuid4().hex[:12]
     JOBS[job_id] = {"status": "running", "done": 0, "total": len(rows), "error": "", "data": None}
 
@@ -564,6 +571,7 @@ def generate_start():
             JOBS[job_id]["status"] = "done"
             ADMIN_LOGS.insert(0, {
                 "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "who": who,
                 "count": len(rows),
                 "template": tpl_label,
                 "format": fmt.upper() + " + PPTX",
@@ -594,6 +602,14 @@ def generate_download(job_id):
     data = job["data"]
     JOBS.pop(job_id, None)
     return send_file(io.BytesIO(data), mimetype="application/zip", as_attachment=True, download_name="certificates.zip")
+
+
+@app.post("/admin/login")
+def admin_login():
+    data = request.get_json(silent=True) or {}
+    if data.get("username") == ADMIN_USER and data.get("password") == ADMIN_PASS:
+        return jsonify({"ok": True})
+    return jsonify(error="Invalid username or password."), 401
 
 
 @app.get("/admin/stats")
